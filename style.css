@@ -563,3 +563,21 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
   .translated-display { padding-left: 15px; padding-right: 15px; font-size: 1.02rem; }
   .tts-controls { gap: 13px; }
 }
+
+
+@media (min-width: 769px) {
+  #btn-mobile-view { display: none; }
+}
+@media (max-width: 768px) {
+  #btn-mobile-view { display: inline-flex; padding: 7px 9px; font-size: .76rem; }
+  .app.mobile-source-view .panel-source {
+    display: flex !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-right: 0;
+  }
+  .app.mobile-source-view .panel-source .panel__head { display: flex; flex-wrap: wrap; }
+  .app.mobile-source-view .panel-source .panel__foot { display: flex; }
+  .app.mobile-source-view .panel-translated { display: none; }
+}
