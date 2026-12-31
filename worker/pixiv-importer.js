@@ -8,6 +8,16 @@ const MAX_SERIES_PREVIEW = 100;
 const MAX_IMPORT_CHAPTERS = 20;
 const MAX_TEXT_LENGTH = 1500000;
 
+class PixivUpstreamError extends Error {
+  constructor(status, path, detail = "") {
+    super("Pixiv API từ chối yêu cầu: HTTP " + status + " tại " + path +
+      (detail ? " (" + detail + ")" : "") + ".");
+    this.name = "PixivUpstreamError";
+    this.status = status;
+    this.path = path;
+  }
+}
+
 function cors(origin) {
   return {
     "Access-Control-Allow-Origin": origin || "*",
@@ -51,9 +61,19 @@ async function pixivJson(path) {
     },
     redirect: "manual"
   });
-  if (response.status >= 300 && response.status < 400) throw new Error("Pixiv yêu cầu chuyển hướng hoặc quyền truy cập khác; không thể nhập công khai.");
-  if (!response.ok) throw new Error("Pixiv trả về HTTP " + response.status + ".");
-  const data = await response.json();
+  if (response.status >= 300 && response.status < 400) {
+    throw new PixivUpstreamError(response.status, path, "Pixiv yêu cầu chuyển hướng");
+  }
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") || "unknown";
+    throw new PixivUpstreamError(response.status, path, "content-type=" + contentType);
+  }
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new PixivUpstreamError(response.status, path, "phản hồi không phải JSON hợp lệ");
+  }
   if (!data || data.error || !data.body) throw new Error("Pixiv không trả về dữ liệu truyện công khai.");
   return data.body;
 }
@@ -156,7 +176,18 @@ async function handle(request, env) {
     }
     return json({ error: "Action không hợp lệ." }, 400, corsOrigin);
   } catch (error) {
-    return json({ error: String(error && error.message || "Không thể nhập link Pixiv.") }, 400, corsOrigin);
+    if (error instanceof PixivUpstreamError) {
+      return json({
+        error: error.message,
+        source: "pixiv_upstream",
+        upstreamStatus: error.status,
+        endpoint: error.path
+      }, 502, corsOrigin);
+    }
+    return json({
+      error: String(error && error.message || "Không thể nhập link Pixiv."),
+      source: "worker"
+    }, 400, corsOrigin);
   }
 }
 export default { fetch: handle };
