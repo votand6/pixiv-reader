@@ -55,22 +55,6 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .btn-icon:hover { background: var(--surface2); color: var(--text); }
 .btn-translate { font-size: .9rem; padding: 9px 20px; }
 
-/* ── BADGE 18+ ───────────────────────────────────── */
-
-.badge-sm { font-size: .6rem; padding: 1px 5px; }
-
-/* ── AGE GATE ────────────────────────────────────── */
-
-
-
-
-.logo-bloom { font-size: 2rem; animation: spin 6s linear infinite; }
-
-
-
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
-
 /* ── APP LAYOUT ──────────────────────────────────── */
 .app { display: flex; height: 100vh; overflow: hidden; }
 
