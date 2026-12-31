@@ -38,6 +38,7 @@
         ＋ Truyện mới
       </button>
 
+      <button id="btn-pixiv-import" class="btn btn-ghost btn-full mt-8" style="border: 1px dashed var(--border);" title="Nhập truyện công khai từ link Pixiv">🔗 Nhập link Pixiv</button>
       <button id="btn-import-story" class="btn btn-ghost btn-full mt-8" style="border: 1px dashed var(--border); background: rgba(255,255,255,0.02);" title="Nhập truyện từ file JSON lẻ">
         📥 Nhập file (.json)
       </button>
@@ -345,6 +346,21 @@
     </div>
   </div>
 
+
+  <!-- Pixiv public import modal -->
+  <div id="pixiv-import-modal" class="modal-overlay hidden">
+    <div class="modal-box pixiv-import-box">
+      <h3>🔗 Nhập truyện từ Pixiv</h3>
+      <p>Chỉ nhập nội dung công khai, không cần đăng nhập. Nội dung bị giới hạn, riêng tư hoặc không xác minh được sẽ bị từ chối.</p>
+      <label class="pixiv-field">Địa chỉ Cloudflare Worker<input id="pixiv-worker-url" type="url" placeholder="https://ten-worker.ten-tai-khoan.workers.dev" autocomplete="url"></label>
+      <label class="pixiv-field">Link truyện hoặc series Pixiv<input id="pixiv-url" type="url" placeholder="https://www.pixiv.net/novel/show.php?id=... hoặc /novel/series/..."></label>
+      <div class="pixiv-actions"><button id="pixiv-preview" class="btn btn-primary">Kiểm tra link</button><button id="pixiv-close" class="btn btn-ghost">Đóng</button></div>
+      <div id="pixiv-import-status" class="pixiv-status" role="status"></div>
+      <div id="pixiv-chapter-list" class="pixiv-chapter-list"></div>
+      <div class="pixiv-actions"><button id="pixiv-import-selected" class="btn btn-accent" disabled>Nhập chương đã chọn</button></div>
+      <small class="pixiv-note">Series hiển thị tối đa 100 chương mỗi lần kiểm tra; nhập tối đa 20 chương mỗi lượt. Truyện nhập sẽ xuất hiện trong thư viện để dịch bằng QuickTranslator.</small>
+    </div>
+  </div>
   <script src="app.js"></script>
 </body>
 
