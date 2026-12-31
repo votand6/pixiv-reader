@@ -69,6 +69,9 @@ const ttsFill = $('tts-fill');
 
 // ── INIT ──────────────────────────────────────────────
 async function init() {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA offline unavailable:', err));
+  }
   loadTTSSettings();
   initVoices();
   bindEvents();
@@ -95,6 +98,25 @@ function bindEvents() {
   $('btn-download-json').addEventListener('click', () => downloadFile('json'));
   $('btn-clear-all').addEventListener('click', confirmClear);
   $('btn-paste-content').addEventListener('click', pasteFromClipboard);
+  const txtInput = $('file-import-txt');
+  $('btn-import-txt').addEventListener('click', () => txtInput.click());
+  txtInput.addEventListener('change', importTxtFile);
+  const dropzone = $('source-dropzone');
+  ['dragenter', 'dragover'].forEach(type => dropzone.addEventListener(type, e => {
+    if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+    e.preventDefault(); e.stopPropagation(); dropzone.classList.add('is-dragover');
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  }));
+  ['dragleave', 'dragend'].forEach(type => dropzone.addEventListener(type, e => {
+    if (e.relatedTarget && dropzone.contains(e.relatedTarget)) return;
+    dropzone.classList.remove('is-dragover');
+  }));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation(); dropzone.classList.remove('is-dragover');
+    const file = Array.from(e.dataTransfer?.files || []).find(f => /\\.txt$/i.test(f.name) || f.type === 'text/plain');
+    if (!file) { showToast('Chỉ hỗ trợ file .txt.', 'error'); return; }
+    readTxtIntoEditor(file);
+  });
   $('btn-copy-translation').addEventListener('click', copyTranslation);
   $('btn-edit-translation').addEventListener('click', toggleEditMode);
   $('btn-tts-quick').addEventListener('click', startTTSFromTranslation);
@@ -677,6 +699,33 @@ async function deleteFileFromFolder(filename) {
 }
 
 // ── SOURCE INPUT STATS ────────────────────────────────
+async function importTxtFile(e) {
+  const file = e.target.files?.[0];
+  if (file) await readTxtIntoEditor(file);
+  e.target.value = '';
+}
+
+async function readTxtIntoEditor(file) {
+  if (!file || (!/\.txt$/i.test(file.name) && file.type !== 'text/plain')) {
+    showToast('Chỉ hỗ trợ file .txt.', 'error'); return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    showToast('File quá lớn (tối đa 25 MB).', 'error'); return;
+  }
+  try {
+    const content = await file.text();
+    if (!content.trim()) { showToast('File không có nội dung.', 'error'); return; }
+    if (sourceContent.value.trim() && !confirm('Thay nội dung đang có bằng file ' + file.name + '?')) return;
+    sourceContent.value = content.replace(/^\uFEFF/, '');
+    if (!storyTitleInput.value.trim()) storyTitleInput.value = file.name.replace(/\.txt$/i, '').slice(0, 120);
+    onSourceInput();
+    sourceContent.focus();
+    showToast('Đã nhập ' + file.name + ' (' + content.length.toLocaleString() + ' ký tự).', 'success');
+  } catch (error) {
+    showToast('Không đọc được file: ' + error.message, 'error');
+  }
+}
+
 function onSourceInput() {
   const chars = sourceContent.value.length;
   srcCharCount.textContent = chars.toLocaleString() + ' ký tự';
