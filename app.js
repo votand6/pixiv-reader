@@ -11,6 +11,9 @@ const state = {
   ttsIndex: 0,
   ttsPlaying: false,
   ttsRunId: 0,
+  ttsChunks: [],
+  ttsChunkIndex: 0,
+  ttsStatus: 'idle',
   editMode: false,
   dirty: false,
   autoTimer: null,
@@ -66,6 +69,7 @@ const ttsFill = $('tts-fill');
 
 // ── INIT ──────────────────────────────────────────────
 async function init() {
+  loadTTSSettings();
   initVoices();
   bindEvents();
   await loadQtDictionariesFromIDB();
@@ -118,12 +122,23 @@ function bindEvents() {
 
   speedRange.addEventListener('input', () => {
     speedLabel.textContent = parseFloat(speedRange.value).toFixed(1) + '×';
+    saveTTSSettings();
   });
   volRange.addEventListener('input', () => {
     volLabel.textContent = Math.round(volRange.value * 100) + '%';
+    saveTTSSettings();
   });
   pitchRange.addEventListener('input', () => {
     pitchLabel.textContent = parseFloat(pitchRange.value).toFixed(1);
+    saveTTSSettings();
+  });
+  voiceSelect.addEventListener('change', saveTTSSettings);
+  document.querySelectorAll('[data-tts-rate]').forEach(button => {
+    button.addEventListener('click', () => {
+      speedRange.value = button.dataset.ttsRate;
+      speedRange.dispatchEvent(new Event('input', { bubbles: true }));
+      if (state.ttsPlaying) restartCurrentTTSChunk();
+    });
   });
 
   document.addEventListener('keydown', e => {
@@ -737,102 +752,166 @@ async function pasteFromClipboard() {
 }
 
 // ── TTS ───────────────────────────────────────────────
+// ── BROWSER TTS SETTINGS ─────────────────────────────
+const TTS_SETTINGS_KEY = 'pixiv_reader_tts_settings_v2';
+
+function loadTTSSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(TTS_SETTINGS_KEY) || '{}') || {}; } catch (_) {}
+  if (saved.rate != null) speedRange.value = String(Math.min(5, Math.max(0.5, Number(saved.rate) || 1)));
+  if (saved.volume != null) volRange.value = String(Math.min(1, Math.max(0, Number(saved.volume))));
+  if (saved.pitch != null) pitchRange.value = String(Math.min(2, Math.max(0.5, Number(saved.pitch) || 1)));
+  speedLabel.textContent = parseFloat(speedRange.value).toFixed(1) + '×';
+  volLabel.textContent = Math.round(Number(volRange.value) * 100) + '%';
+  pitchLabel.textContent = parseFloat(pitchRange.value).toFixed(1);
+}
+function saveTTSSettings() {
+  const opt = voiceSelect.options[voiceSelect.selectedIndex];
+  try { localStorage.setItem(TTS_SETTINGS_KEY, JSON.stringify({
+    voiceURI: opt?.dataset.voiceURI || '',
+    rate: Number(speedRange.value), volume: Number(volRange.value), pitch: Number(pitchRange.value)
+  })); } catch (_) {}
+}
+function splitTTSChunks(text, maxLength = 220) {
+  const parts = String(text || '').match(/[^。！？.!?；;]+[。！？.!?；;]*|[。！？.!?；;]+/g) || [String(text || '')];
+  const chunks = [];
+  let current = '';
+  for (const raw of parts) {
+    const part = raw.trim();
+    if (!part) continue;
+    if (current && current.length + part.length + 1 > maxLength) { chunks.push(current); current = ''; }
+    if (part.length > maxLength) {
+      if (current) { chunks.push(current); current = ''; }
+      for (let i = 0; i < part.length; i += maxLength) chunks.push(part.slice(i, i + maxLength));
+    } else current += (current ? ' ' : '') + part;
+  }
+  if (current) chunks.push(current);
+  return chunks.length ? chunks : [String(text || '')];
+}
+
 function initVoices() {
   const populate = () => {
     const voices = speechSynthesis.getVoices();
+    let preferred = '';
+    try { preferred = JSON.parse(localStorage.getItem(TTS_SETTINGS_KEY) || '{}').voiceURI || ''; } catch (_) {}
+    const selected = voiceSelect.options[voiceSelect.selectedIndex]?.dataset.voiceURI || preferred;
+    const sorted = [...voices.filter(v => v.lang.toLowerCase().startsWith('vi')), ...voices.filter(v => !v.lang.toLowerCase().startsWith('vi'))];
     voiceSelect.innerHTML = '';
-
-    const viVoices = voices.filter(v => v.lang.toLowerCase().startsWith('vi'));
-    const otherVoices = voices.filter(v => !v.lang.toLowerCase().startsWith('vi'));
-    const sorted = [...viVoices, ...otherVoices];
-
     if (!sorted.length) {
-      voiceSelect.innerHTML = '<option value="">Mặc định</option>';
+      voiceSelect.add(new Option('Trình duyệt mặc định (chưa tải giọng)', ''));
+      voiceSelect.disabled = true;
       return;
     }
-
-    let defaultIndex = 0;
-    let bestScore = -1;
-
-    sorted.forEach((v, i) => {
-      const opt = document.createElement('option');
-      opt.value = i;
-      const isVi = v.lang.toLowerCase().startsWith('vi');
-      opt.textContent = `${isVi ? '🇻🇳 ' : ''}${v.name} (${v.lang})`;
-      opt.dataset.voiceIndex = voices.indexOf(v);
-      voiceSelect.appendChild(opt);
-
-      if (isVi) {
-        let score = 1;
-        const nameLower = v.name.toLowerCase();
-        if (nameLower.includes('hoaimy') || nameLower.includes('hoài mỹ')) score = 10;
-        else if (nameLower.includes('namminh') || nameLower.includes('nam minh')) score = 8;
-        else if (nameLower.includes('an') || nameLower.includes('phuong')) score = 5;
-        if (score > bestScore) { bestScore = score; defaultIndex = i; }
-      }
+    voiceSelect.disabled = false;
+    sorted.forEach((voice, i) => {
+      const opt = new Option(`${voice.lang.toLowerCase().startsWith('vi') ? '🇻🇳 ' : ''}${voice.name} (${voice.lang})`, String(i));
+      opt.dataset.voiceURI = voice.voiceURI || voice.name;
+      opt.dataset.voiceIndex = String(voices.indexOf(voice));
+      voiceSelect.add(opt);
     });
-
-    if (sorted.length > 0) voiceSelect.selectedIndex = defaultIndex;
+    const match = sorted.findIndex(v => (v.voiceURI || v.name) === selected);
+    const vi = sorted.findIndex(v => v.lang.toLowerCase().startsWith('vi'));
+    voiceSelect.selectedIndex = match >= 0 ? match : (vi >= 0 ? vi : 0);
+    saveTTSSettings();
   };
   populate();
-  speechSynthesis.onvoiceschanged = populate;
+  if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = populate;
 }
 
 function getSelectedVoice() {
   const opt = voiceSelect.options[voiceSelect.selectedIndex];
   if (!opt || opt.dataset.voiceIndex === undefined) return null;
-  const voiceIndex = Number.parseInt(opt.dataset.voiceIndex, 10);
-  if (!Number.isInteger(voiceIndex)) return null;
-  return speechSynthesis.getVoices()[voiceIndex] || null;
+  const index = Number.parseInt(opt.dataset.voiceIndex, 10);
+  return Number.isInteger(index) ? speechSynthesis.getVoices()[index] || null : null;
 }
 
 function startTTSFromTranslation() {
   if (!state.ttsParas.length) { showToast('Chưa có bản dịch để nghe!', 'error'); return; }
+  state.ttsRunId++;
+  speechSynthesis.cancel();
   state.ttsIndex = 0;
-  speakCurrentPara();
+  state.ttsChunks = splitTTSChunks(state.ttsParas[0]);
+  state.ttsChunkIndex = 0;
+  speakCurrentTTSChunk();
 }
 
 function speakCurrentPara() {
   if (state.ttsIndex >= state.ttsParas.length) { stopTTS(); return; }
+  state.ttsChunks = splitTTSChunks(state.ttsParas[state.ttsIndex]);
+  state.ttsChunkIndex = 0;
+  speakCurrentTTSChunk();
+}
+
+function speakCurrentTTSChunk() {
+  if (state.ttsIndex >= state.ttsParas.length) { stopTTS(); return; }
+  if (state.ttsChunkIndex >= state.ttsChunks.length) {
+    state.ttsIndex++;
+    if (state.ttsIndex < state.ttsParas.length) {
+      state.ttsChunks = splitTTSChunks(state.ttsParas[state.ttsIndex]);
+      state.ttsChunkIndex = 0;
+      rememberPos(state.ttsIndex);
+      updateTTSProgress();
+      speakCurrentTTSChunk();
+    } else {
+      rememberPos(0);
+      if (!playNextStory()) stopTTS();
+    }
+    return;
+  }
   const runId = ++state.ttsRunId;
+  clearTimeout(state.ttsStartGuard);
   speechSynthesis.cancel();
-
-  const para = state.ttsParas[state.ttsIndex];
-  const utt = new SpeechSynthesisUtterance(para);
-
   const voice = getSelectedVoice();
-  if (voice) utt.voice = voice;
-  utt.rate = parseFloat(speedRange.value);
-  utt.volume = parseFloat(volRange.value);
-  utt.pitch = parseFloat(pitchRange.value);
-  utt.lang = voice?.lang || 'vi-VN';
-
-  utt.onstart = () => {
+  const utterance = new SpeechSynthesisUtterance(state.ttsChunks[state.ttsChunkIndex]);
+  if (voice) utterance.voice = voice;
+  utterance.rate = Number(speedRange.value);
+  utterance.volume = Number(volRange.value);
+  utterance.pitch = Number(pitchRange.value);
+  utterance.lang = voice?.lang || 'vi-VN';
+  let started = false;
+  utterance.onstart = () => {
     if (runId !== state.ttsRunId) return;
+    started = true;
     state.ttsPlaying = true;
+    state.ttsStatus = 'playing';
     playIcon.textContent = '⏸';
     ttsWaveform.classList.add('playing');
     highlightPara(state.ttsIndex);
     updateTTSProgress();
     rememberPos(state.ttsIndex);
   };
-  utt.onend = () => {
+  utterance.onend = () => {
     if (runId !== state.ttsRunId) return;
-    state.ttsIndex++;
-    if (state.ttsIndex < state.ttsParas.length) speakCurrentPara();
-    else { rememberPos(0); if (!playNextStory()) stopTTS(); }
+    state.ttsChunkIndex++;
+    speakCurrentTTSChunk();
   };
-  utt.onerror = event => {
-    if (runId !== state.ttsRunId) return;
-    stopTTS();
-    if (event.error && event.error !== 'canceled' && event.error !== 'interrupted') {
-      showToast(`Không thể phát giọng đọc: ${event.error}`, 'error');
-    }
+  utterance.onerror = event => {
+    if (runId !== state.ttsRunId || ['canceled', 'interrupted'].includes(event.error)) return;
+    state.ttsPlaying = false;
+    state.ttsStatus = 'error';
+    playIcon.textContent = '▶';
+    ttsWaveform.classList.remove('playing');
+    showToast('Lỗi giọng đọc: ' + (event.error || 'không xác định') + '. Thử chọn giọng khác nhé.', 'error');
   };
-
-  state.ttsUtterance = utt;
-  speechSynthesis.speak(utt);
+  state.ttsUtterance = utterance;
   state.ttsPlaying = true;
+  state.ttsStatus = 'starting';
+  speechSynthesis.speak(utterance);
+  state.ttsStartGuard = setTimeout(() => {
+    if (runId === state.ttsRunId && !started && !speechSynthesis.speaking) {
+      state.ttsPlaying = false;
+      state.ttsStatus = 'error';
+      playIcon.textContent = '▶';
+      ttsWaveform.classList.remove('playing');
+      showToast('Trình duyệt chưa khởi động được giọng đọc. Hãy thử giọng khác.', 'error');
+    }
+  }, 2500);
+}
+function restartCurrentTTSChunk() {
+  if (!state.ttsPlaying) return;
+  state.ttsRunId++;
+  speechSynthesis.cancel();
+  speakCurrentTTSChunk();
 }
 
 function toggleTTSPlayPause() {
@@ -840,24 +919,29 @@ function toggleTTSPlayPause() {
   if (state.ttsPlaying) {
     speechSynthesis.pause();
     state.ttsPlaying = false;
+    state.ttsStatus = 'paused';
     playIcon.textContent = '▶';
     ttsWaveform.classList.remove('playing');
+  } else if (speechSynthesis.paused && state.ttsStatus === 'paused') {
+    speechSynthesis.resume();
+    state.ttsPlaying = true;
+    state.ttsStatus = 'playing';
+    playIcon.textContent = '⏸';
+    ttsWaveform.classList.add('playing');
   } else {
-    if (speechSynthesis.paused) {
-      speechSynthesis.resume();
-      state.ttsPlaying = true;
-      playIcon.textContent = '⏸';
-      ttsWaveform.classList.add('playing');
-    } else {
-      speakCurrentPara();
-    }
+    if (!state.ttsChunks.length || state.ttsChunkIndex >= state.ttsChunks.length) speakCurrentPara();
+    else speakCurrentTTSChunk();
   }
 }
 
 function stopTTS() {
   state.ttsRunId++;
+  clearTimeout(state.ttsStartGuard);
   speechSynthesis.cancel();
   state.ttsPlaying = false;
+  state.ttsStatus = 'idle';
+  state.ttsChunks = [];
+  state.ttsChunkIndex = 0;
   playIcon.textContent = '▶';
   ttsWaveform.classList.remove('playing');
   clearParaHighlight();
@@ -865,16 +949,18 @@ function stopTTS() {
 }
 
 function moveTTSPara(delta) {
-  const newIdx = state.ttsIndex + delta;
-  if (newIdx < 0 || newIdx >= state.ttsParas.length) return;
-  state.ttsIndex = newIdx;
-  if (state.ttsPlaying || speechSynthesis.speaking) {
-    speechSynthesis.cancel();
-    speakCurrentPara();
-  } else {
-    updateTTSProgress();
-    highlightPara(state.ttsIndex);
-  }
+  const next = state.ttsIndex + delta;
+  if (next < 0 || next >= state.ttsParas.length) return;
+  const wasPlaying = state.ttsPlaying || speechSynthesis.speaking;
+  state.ttsRunId++;
+  clearTimeout(state.ttsStartGuard);
+  speechSynthesis.cancel();
+  state.ttsIndex = next;
+  state.ttsChunks = splitTTSChunks(state.ttsParas[next]);
+  state.ttsChunkIndex = 0;
+  updateTTSProgress();
+  if (wasPlaying) speakCurrentTTSChunk();
+  else highlightPara(next);
 }
 
 function highlightPara(index) {
@@ -891,9 +977,9 @@ function clearParaHighlight() {
 
 function updateTTSProgress() {
   const total = state.ttsParas.length;
-  const cur = total ? state.ttsIndex + 1 : 0;
-  ttsParaLabel.textContent = `Đoạn ${total ? cur : 0} / ${total}`;
-  ttsFill.style.width = total ? `${(state.ttsIndex / total) * 100}%` : '0%';
+  const cur = total ? Math.min(state.ttsIndex + 1, total) : 0;
+  ttsParaLabel.textContent = `Đoạn ${cur} / ${total}`;
+  ttsFill.style.width = total ? `${Math.min(100, state.ttsIndex / total * 100)}%` : '0%';
 }
 
 // ── META & SAVE LOGIC ─────────────────────────────────
