@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixiv Story Reader 18+ — QuickTranslator Mod</title>
+  <meta name="description" content="Dịch truyện theo cơ chế QuickTranslator (ngoctay@tangthuvien.vn) và nghe truyện AI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ══════════════════ AGE GATE ══════════════════ -->
+  <div id="age-gate" class="age-gate">
+    <div class="age-gate__bg"></div>
+    <div class="age-gate__box">
+      <div class="age-gate__logo">
+        <div class="logo-bloom">🌸</div>
+        <h1>Pixiv Story Reader</h1>
+        <span class="badge-18">18+</span>
+      </div>
+      <p class="age-gate__sub">Trình dịch QuickTranslator Mod & Nghe truyện</p>
+      <div class="age-gate__warning">
+        ⚠️ Trang này chứa nội dung dành cho người lớn (18+).<br />Bạn xác nhận đủ tuổi để tiếp tục?
+      </div>
+      <div class="age-gate__btns">
+        <button id="btn-confirm-age" class="btn btn-primary btn-lg">✅ Tôi đủ 18 tuổi — Vào trang</button>
+        <button id="btn-deny-age" class="btn btn-ghost btn-lg">Thoát</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ MAIN APP ══════════════════ -->
+  <div id="app" class="app hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__header">
+        <div class="sidebar__logo">
+          <span class="sidebar__bloom">🌸</span>
+          <span class="sidebar__title">Pixiv Reader</span>
+          <span class="badge-18 badge-sm">QT Mod</span>
+        </div>
+        <button id="btn-collapse-sidebar" class="btn-icon" title="Thu sidebar">‹</button>
+      </div>
+
+      <button id="btn-open-folder" class="btn btn-accent btn-full mt-8" title="Kết nối với thư mục save trên máy tính">
+        📂 Chọn thư mục save
+      </button>
+
+      <button id="btn-new-story" class="btn btn-primary btn-full mt-8">
+        ＋ Truyện mới
+      </button>
+
+      <button id="btn-import-story" class="btn btn-ghost btn-full mt-8" style="border: 1px dashed var(--border); background: rgba(255,255,255,0.02);" title="Nhập truyện từ file JSON lẻ">
+        📥 Nhập file (.json)
+      </button>
+      <input type="file" id="input-import-story" accept=".json" class="hidden" style="display: none;" />
+
+      <div class="sidebar__sep"></div>
+      <div class="sidebar__label-row">
+        <div class="sidebar__section-label">📚 Thư viện đã lưu</div>
+        <button id="btn-auto-group" class="btn-group-add" title="Gom các truyện cùng tên">Gom cùng tên</button>
+        <button id="btn-new-group" class="btn-group-add" title="Tạo nhóm mới">＋ Nhóm</button>
+      </div>
+      <input id="story-search" class="story-search" type="search" placeholder="Tìm truyện…" autocomplete="off" />
+
+      <div id="story-list" class="story-list">
+        <div class="story-list__empty">Hãy bấm "Chọn thư mục save" ở trên để tải truyện</div>
+      </div>
+
+      <div class="sidebar__foot">
+        <label title="Nghe hết truyện này sẽ tự chuyển sang truyện kế tiếp trong danh sách">
+          <input type="checkbox" id="auto-next" /> ▶ Tự phát truyện kế tiếp
+        </label>
+      </div>
+    </aside>
+
+    <!-- Sidebar toggle (collapsed) -->
+    <button id="btn-open-sidebar" class="sidebar-fab hidden" title="Mở thư viện">🌸</button>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar__left">
+          <input id="story-title-input" class="story-title-edit" type="text" placeholder="Tên truyện…"
+            maxlength="120" />
+          <input id="story-author-input" class="story-author-edit" type="text" placeholder="Tác giả…" maxlength="60" />
+        </div>
+        <div class="topbar__actions">
+          <span id="save-status" class="save-status" role="status"></span>
+          <button id="btn-qt-dict" class="btn btn-ghost" title="Nạp từ điển QuickTranslator (VietPhrase, Names, Phiên Âm)">📚 Từ điển QT</button>
+          <button id="btn-save" class="btn btn-accent" title="Lưu truyện (Ctrl+S)">💾 Lưu</button>
+          <details class="more"><summary class="btn btn-ghost" title="Thêm">⋯</summary><div class="more__menu">
+            <button id="btn-download-txt" class="btn btn-ghost">Tải file .txt</button>
+            <button id="btn-download-json" class="btn btn-ghost">Tải file .json</button>
+            <button id="btn-clear-all" class="btn btn-ghost btn-outline-danger">Đóng truyện đang mở</button>
+          </div></details>
+        </div>
+      </header>
+
+      <nav id="steps" class="steps" aria-label="Các bước"></nav>
+
+      <!-- ══ TRANSLATE SECTION (PRIMARY) ══ -->
+      <div class="workspace">
+
+        <!-- LEFT: Nội dung gốc -->
+        <section class="panel panel-source">
+          <div class="panel__head">
+            <span class="panel__icon">🀄</span>
+            <span class="panel__label">Văn bản tiếng Trung / Raw</span>
+            <button id="btn-paste-content" class="btn btn-xs btn-ghost">📋 Dán</button>
+            <button id="btn-glossary" class="btn btn-xs btn-ghost" style="margin-left: 4px;" title="Thêm nhanh Names riêng">🏷️ Names nhanh</button>
+          </div>
+
+          <textarea id="source-content" class="text-area"
+            placeholder="Dán văn bản tiếng Trung (Raw) hoặc bản dịch còn dính chữ Hán vào đây..."
+            spellcheck="false"></textarea>
+
+          <div class="panel__foot">
+            <span id="src-char-count" class="stat-pill">0 ký tự</span>
+            <select id="qt-mode-select" class="lang-select" title="Chế độ xuất bản dịch QuickTranslator">
+              <option value="vietphrase_1">VietPhrase (1 nghĩa đầu)</option>
+              <option value="vietphrase_all">VietPhrase (Nhiều nghĩa [a/b])</option>
+              <option value="hanviet">Hán Việt thuần (Phiên âm)</option>
+            </select>
+            <label style="font-size: 0.75rem; color: var(--text2); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" title="Tự động xóa các từ thừa như 的, 了, 着">
+              <input type="checkbox" id="qt-drop-particles" checked style="accent-color: var(--accent);" /> Lọc hư từ
+            </label>
+            <button id="btn-translate" class="btn btn-primary btn-translate">
+              <span id="translate-btn-label">⚡ Dịch QuickTranslator</span>
+              <span id="translate-spinner" class="spinner hidden"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- DIVIDER / SWAP -->
+        <div class="divider-col">
+          <div class="swap-arrow">⇄</div>
+        </div>
+
+        <!-- RIGHT: Bản dịch QT -->
+        <section class="panel panel-translated">
+          <div class="panel__head">
+            <span class="panel__icon">📖</span>
+            <span class="panel__label">Bản dịch QuickTranslator</span>
+            <div class="panel__head-right">
+              <button id="btn-copy-translation" class="btn btn-xs btn-ghost" title="Sao chép bản dịch">📋 Copy</button>
+              <button id="btn-edit-translation" class="btn btn-xs btn-ghost" title="Chỉnh sửa bản dịch">✏️ Sửa</button>
+            </div>
+          </div>
+
+          <!-- Reading display -->
+          <div id="translated-display" class="translated-display">
+            <div class="trans-placeholder">
+              <div class="trans-placeholder__icon">⚡</div>
+              <p>QuickTranslator Mod (ngoctay@tangthuvien.vn)</p>
+              <p class="trans-placeholder__hint">Nạp bộ từ điển ở nút <strong>📚 Từ điển QT</strong> góc trên, sau đó dán text Trung và bấm <strong>Dịch</strong></p>
+            </div>
+          </div>
+
+          <!-- Edit mode textarea -->
+          <textarea id="translated-edit" class="text-area hidden" placeholder="Chỉnh sửa bản dịch…"
+            spellcheck="true"></textarea>
+
+          <div class="panel__foot">
+            <span id="trans-char-count" class="stat-pill">0 ký tự</span>
+            <span id="trans-read-time" class="stat-pill">~0 phút đọc</span>
+            <button id="btn-resume" class="btn btn-ghost hidden">Đọc tiếp</button>
+            <button id="btn-tts-quick" class="btn btn-accent" title="Nghe bản dịch">
+              🎧 Nghe truyện
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ══ TTS CONTROLS ══ -->
+      <div class="tts-bar" id="tts-bar">
+        <div class="tts-bar__inner">
+          <div class="tts-waveform" id="tts-waveform">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="tts-controls">
+            <button id="btn-tts-prev" class="btn-tts sm" title="Đoạn trước">⏮</button>
+            <button id="btn-tts-play" class="btn-tts main" title="Phát / Tạm dừng">
+              <span id="play-icon">▶</span>
+            </button>
+            <button id="btn-tts-stop" class="btn-tts sm" title="Dừng">⏹</button>
+            <button id="btn-tts-next" class="btn-tts sm" title="Đoạn sau">⏭</button>
+          </div>
+
+          <div class="tts-progress-section">
+            <span id="tts-para-label" class="tts-para-label">Đoạn 0 / 0</span>
+            <div class="tts-track">
+              <div id="tts-fill" class="tts-fill"></div>
+            </div>
+          </div>
+
+          <div class="tts-settings">
+            <div class="tts-setting">
+              <label>🎙 Giọng</label>
+              <select id="voice-select" class="tts-select"></select>
+            </div>
+            <div class="tts-setting">
+              <label>⚡ <span id="speed-label">1.0×</span></label>
+              <input type="range" id="speed-range" class="tts-range" min="0.5" max="5.0" step="0.1" value="1.0" />
+            </div>
+            <div class="tts-setting">
+              <label>🔊 <span id="vol-label">100%</span></label>
+              <input type="range" id="vol-range" class="tts-range" min="0" max="1" step="0.05" value="1" />
+            </div>
+            <div class="tts-setting">
+              <label>🎵 <span id="pitch-label">1.0</span></label>
+              <input type="range" id="pitch-range" class="tts-range" min="0.5" max="2.0" step="0.1" value="1.0" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- QuickTranslator Dictionary Modal -->
+  <div id="qt-dict-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width: 540px; text-align: left;">
+      <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1.15rem; margin-bottom: 6px;">
+        📚 Kho Từ điển QuickTranslator (ngoctay@tangthuvien.vn)
+      </h3>
+      <p style="font-size: 0.8rem; color: var(--text3); margin-bottom: 14px; line-height: 1.5;">
+        Chọn các file từ điển chuẩn của QuickTranslator (<code style="color: var(--accent);">.txt</code> định dạng <code>Trung=Việt</code>). Dữ liệu được lưu vào trình duyệt để dịch offline siêu tốc.
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+        <!-- Names.txt -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">1. Names.txt <span style="font-size: 0.72rem; color: var(--accent);">(Ưu tiên cao nhất)</span></div>
+            <div id="status-names" style="font-size: 0.74rem; color: var(--text3);">Chưa nạp</div>
+          </div>
+          <label class="btn btn-xs btn-ghost" style="cursor: pointer;">
+            📂 Chọn file
+            <input type="file" id="file-qt-names" accept=".txt" hidden />
+          </label>
+        </div>
+
+        <!-- VietPhrase.txt -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">2. VietPhrase.txt <span style="font-size: 0.72rem; color: var(--accent2);">(Từ điển chính)</span></div>
+            <div id="status-vp" style="font-size: 0.74rem; color: var(--text3);">Chưa nạp</div>
+          </div>
+          <label class="btn btn-xs btn-ghost" style="cursor: pointer;">
+            📂 Chọn file
+            <input type="file" id="file-qt-vp" accept=".txt" hidden />
+          </label>
+        </div>
+
+        <!-- ChinesePhienAmWords.txt -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">3. ChinesePhienAmWords.txt <span style="font-size: 0.72rem; color: var(--text2);">(Phiên âm Hán Việt)</span></div>
+            <div id="status-pa" style="font-size: 0.74rem; color: var(--text3);">Chưa nạp</div>
+          </div>
+          <label class="btn btn-xs btn-ghost" style="cursor: pointer;">
+            📂 Chọn file
+            <input type="file" id="file-qt-pa" accept=".txt" hidden />
+          </label>
+        </div>
+
+        <!-- LuatNhan.txt -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">4. LuatNhan.txt <span style="font-size: 0.72rem; color: var(--text3);">(Tùy chọn - Luật nhân)</span></div>
+            <div id="status-ln" style="font-size: 0.74rem; color: var(--text3);">Chưa nạp</div>
+          </div>
+          <label class="btn btn-xs btn-ghost" style="cursor: pointer;">
+            📂 Chọn file
+            <input type="file" id="file-qt-ln" accept=".txt" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-btns" style="justify-content: space-between;">
+        <button id="btn-qt-clear-dict" class="btn btn-xs btn-ghost btn-outline-danger">🗑️ Xóa bộ nhớ từ điển</button>
+        <button id="btn-qt-dict-close" class="btn btn-primary">Xong</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Names Modal -->
+  <div id="glossary-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width: 480px; text-align: left;">
+      <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1.15rem; margin-bottom: 8px;">
+        🏷️ Names Cá nhân (Ưu tiên cao nhất khi dịch)
+      </h3>
+      <p style="font-size: 0.8rem; color: var(--text3); margin-bottom: 12px; line-height: 1.4;">
+        Các từ ở đây sẽ được ưu tiên dịch trước cả file <code>Names.txt</code> và tự động lưu kèm trong thư mục <code>save</code> của bạn.
+      </p>
+      
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 0.8rem; color: var(--text2); display: block; margin-bottom: 6px; font-weight: 500;">
+          Định dạng: <code style="background:rgba(0,0,0,.2); padding:2px 4px; border-radius:4px;">Tiếng Trung = Tên Việt</code> (mỗi dòng 1 từ):
+        </label>
+        <textarea id="glossary-rules" class="text-area" style="width: 100%; height: 180px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: monospace; font-size: 0.8rem; padding: 12px; line-height: 1.5; color: var(--text);" placeholder="Ví dụ:&#10;宁采臣 = Ninh Thái Thần&#10;聂小倩 = Nhiếp Tiểu Thiện&#10;师姐 = sư tỷ"></textarea>
+      </div>
+
+      <div class="modal-btns" style="justify-content: flex-end; gap: 8px;">
+        <button id="btn-glossary-save" class="btn btn-primary">💾 Lưu Names</button>
+        <button id="btn-glossary-close" class="btn btn-ghost">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="new-modal" class="modal-overlay hidden">
+    <form id="new-form" class="modal-box new-box">
+      <h3>Tạo truyện mới</h3>
+      <label>Tên truyện (bắt buộc)<input id="new-title" maxlength="120" autocomplete="off" /></label>
+      <label>Tác giả<input id="new-author" maxlength="60" autocomplete="off" /></label>
+      <label>Nhóm<select id="new-group"></select></label>
+      <div id="new-msg" class="new-msg" role="alert"></div>
+      <div class="modal-btns"><button type="submit" class="btn btn-primary">Tạo truyện</button><button type="button" id="new-cancel" class="btn btn-ghost">Huỷ</button></div>
+    </form>
+  </div>
+
+  <button id="btn-fix-name" class="btn btn-primary fix-name hidden">Sửa tên đã chọn</button>
+  <div id="name-modal" class="modal-overlay hidden">
+    <form id="name-form" class="modal-box new-box">
+      <h3>Thêm vào Names</h3>
+      <label>Chữ Hán<input id="name-cn" autocomplete="off" /></label>
+      <div class="range-btns" aria-label="Chỉnh độ dài tên">
+        <button type="button" data-r="ls" title="Thêm 1 chữ bên trái">+ ‹</button>
+        <button type="button" data-r="lm" title="Bớt 1 chữ bên trái">− ‹</button>
+        <button type="button" data-r="rm" title="Bớt 1 chữ bên phải">› −</button>
+        <button type="button" data-r="rs" title="Thêm 1 chữ bên phải">› +</button>
+      </div>
+      <label>Dịch đúng là<input id="name-vi" autocomplete="off" /></label>
+      <div id="name-msg" class="new-msg" role="alert"></div>
+      <div class="modal-btns"><button type="submit" class="btn btn-primary">Lưu và dịch lại</button><button type="button" id="name-cancel" class="btn btn-ghost">Huỷ</button></div>
+    </form>
+  </div>
+
+  <!-- Delete Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modal-title">Xác nhận</h3>
+      <p id="modal-body">Bạn có chắc không?</p>
+      <div class="modal-btns">
+        <button id="modal-ok" class="btn btn-danger">Xác nhận</button>
+        <button id="modal-cancel" class="btn btn-ghost">Huỷ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
