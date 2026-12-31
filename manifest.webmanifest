@@ -1,0 +1,18 @@
+{
+  "name": "Pixiv Story Reader — QuickTranslator",
+  "short_name": "Pixiv Reader",
+  "description": "Đọc truyện, dịch QuickTranslator và nghe văn bản.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13131c",
+  "theme_color": "#1e1e2e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
