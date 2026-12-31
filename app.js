@@ -1825,3 +1825,13 @@ setInterval(updateUI, 500);
 
 // ── START ─────────────────────────────────────────────
 init();
+
+// ── MOBILE VIEW SWITCH ──────────────────────────────
+const mobileViewButton = $('btn-mobile-view');
+if (mobileViewButton) {
+  mobileViewButton.addEventListener('click', () => {
+    const sourceView = $('app').classList.toggle('mobile-source-view');
+    mobileViewButton.textContent = sourceView ? '📖 Đọc' : '✎ Raw';
+    mobileViewButton.setAttribute('aria-pressed', String(sourceView));
+  });
+}
