@@ -10,6 +10,7 @@ const state = {
   ttsParas: [],
   ttsIndex: 0,
   ttsPlaying: false,
+  ttsRunId: 0,
   editMode: false,
   dirty: false,
   autoTimer: null,
@@ -742,8 +743,10 @@ function initVoices() {
 
 function getSelectedVoice() {
   const opt = voiceSelect.options[voiceSelect.selectedIndex];
-  if (!opt || !opt.dataset.voiceIndex) return null;
-  return speechSynthesis.getVoices()[parseInt(opt.dataset.voiceIndex)];
+  if (!opt || opt.dataset.voiceIndex === undefined) return null;
+  const voiceIndex = Number.parseInt(opt.dataset.voiceIndex, 10);
+  if (!Number.isInteger(voiceIndex)) return null;
+  return speechSynthesis.getVoices()[voiceIndex] || null;
 }
 
 function startTTSFromTranslation() {
@@ -754,6 +757,7 @@ function startTTSFromTranslation() {
 
 function speakCurrentPara() {
   if (state.ttsIndex >= state.ttsParas.length) { stopTTS(); return; }
+  const runId = ++state.ttsRunId;
   speechSynthesis.cancel();
 
   const para = state.ttsParas[state.ttsIndex];
@@ -764,9 +768,10 @@ function speakCurrentPara() {
   utt.rate = parseFloat(speedRange.value);
   utt.volume = parseFloat(volRange.value);
   utt.pitch = parseFloat(pitchRange.value);
-  utt.lang = 'vi-VN';
+  utt.lang = voice?.lang || 'vi-VN';
 
   utt.onstart = () => {
+    if (runId !== state.ttsRunId) return;
     state.ttsPlaying = true;
     playIcon.textContent = '⏸';
     ttsWaveform.classList.add('playing');
@@ -775,11 +780,18 @@ function speakCurrentPara() {
     rememberPos(state.ttsIndex);
   };
   utt.onend = () => {
+    if (runId !== state.ttsRunId) return;
     state.ttsIndex++;
     if (state.ttsIndex < state.ttsParas.length) speakCurrentPara();
     else { rememberPos(0); if (!playNextStory()) stopTTS(); }
   };
-  utt.onerror = () => stopTTS();
+  utt.onerror = event => {
+    if (runId !== state.ttsRunId) return;
+    stopTTS();
+    if (event.error && event.error !== 'canceled' && event.error !== 'interrupted') {
+      showToast(`Không thể phát giọng đọc: ${event.error}`, 'error');
+    }
+  };
 
   state.ttsUtterance = utt;
   speechSynthesis.speak(utt);
@@ -806,6 +818,7 @@ function toggleTTSPlayPause() {
 }
 
 function stopTTS() {
+  state.ttsRunId++;
   speechSynthesis.cancel();
   state.ttsPlaying = false;
   playIcon.textContent = '▶';
