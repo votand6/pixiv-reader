@@ -316,22 +316,67 @@ function buildPersonalNamesMap() {
   return map;
 }
 
+// Tạo Trie một lần cho toàn bộ Names cá nhân trong mỗi lượt dịch.
+function buildPersonalNamesTrie(personalNames) {
+  const root = { children: new Map(), terminal: false };
+  for (const [key, value] of personalNames) {
+    if (!key) continue;
+    let node = root;
+    for (let i = 0; i < key.length; i++) {
+      const ch = key[i];
+      let next = node.children.get(ch);
+      if (!next) {
+        next = { children: new Map(), terminal: false };
+        node.children.set(ch, next);
+      }
+      node = next;
+    }
+    node.terminal = true;
+    node.value = value;
+  }
+  return root;
+}
+
+// Trả về độ dài key khớp dài nhất tại vị trí start, hoặc 0 nếu không có.
+function findPersonalNameMatchLength(text, start, trie) {
+  let node = trie;
+  let best = 0;
+  for (let i = start; i < text.length; i++) {
+    node = node.children.get(text[i]);
+    if (!node) break;
+    if (node.terminal) best = i - start + 1;
+  }
+  return best;
+}
+
+// Kiểm tra nhanh có tên riêng nào bắt đầu tại vị trí start hay không.
+function hasPersonalNameAt(text, start, trie) {
+  let node = trie;
+  for (let i = start; i < text.length; i++) {
+    node = node.children.get(text[i]);
+    if (!node) return false;
+    if (node.terminal) return true;
+  }
+  return false;
+}
+
 function translateWithQuickTranslator(rawText) {
   const mode = $('qt-mode-select').value; // 'vietphrase_1' | 'vietphrase_all' | 'hanviet'
   const dropParticles = $('qt-drop-particles').checked;
   const personalNames = buildPersonalNamesMap();
+  const personalNamesTrie = buildPersonalNamesTrie(personalNames);
 
   // Tách theo từng dòng để giữ nguyên định dạng đoạn văn
   const lines = rawText.split(/\r?\n/);
   const translatedLines = lines.map(line => {
     if (!line.trim()) return '';
-    return translateSingleLineQT(line, mode, dropParticles, personalNames);
+    return translateSingleLineQT(line, mode, dropParticles, personalNames, personalNamesTrie);
   });
 
   return translatedLines.join('\n');
 }
 
-function translateSingleLineQT(line, mode, dropParticles, personalNames) {
+function translateSingleLineQT(line, mode, dropParticles, personalNames, personalNamesTrie) {
   const tokens = [];
   let i = 0;
   const len = line.length;
@@ -369,11 +414,18 @@ function translateSingleLineQT(line, mode, dropParticles, personalNames) {
     // 4. Thuật toán Longest-Match: Tìm cụm dài nhất từ maxLen xuống 1
     let matched = false;
     let limit = Math.min(maxLen, len - i);
-    let own = 0;
-    for (const key of personalNames.keys()) if (key.length > own && line.startsWith(key, i)) own = key.length;
-    if (own) limit = own;
-    else for (let k = 1; k < limit; k++) {
-      if ([...personalNames.keys()].some(key => line.startsWith(key, i + k))) { limit = k; break; }
+    const own = findPersonalNameMatchLength(line, i, personalNamesTrie);
+    if (own) {
+      limit = own;
+    } else {
+      // Giữ nguyên ranh giới Names cá nhân: không để cụm từ từ điển
+      // nuốt qua vị trí bắt đầu của một tên riêng ở phía sau.
+      for (let offset = 1; offset < limit; offset++) {
+        if (hasPersonalNameAt(line, i + offset, personalNamesTrie)) {
+          limit = offset;
+          break;
+        }
+      }
     }
 
     for (let l = limit; l >= 1; l--) {
