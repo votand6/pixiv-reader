@@ -325,8 +325,8 @@ function buildQtLookupIndex(personalNames = buildPersonalNamesMap()) {
   const root = { children: new Map() };
   let maxLen = 15;
   let entryCount = 0;
-  const insert = (key, type, value) => {
-    if (!key || key.length > 30) return;
+  const insert = (key, type, value, maxKeyLength = 30) => {
+    if (!key || key.length > maxKeyLength) return;
     let node = root;
     for (let i = 0; i < key.length; i++) {
       const ch = key[i];
@@ -343,8 +343,8 @@ function buildQtLookupIndex(personalNames = buildPersonalNamesMap()) {
   };
   for (const [key, value] of qtEngine.vietPhrase) insert(key, 'vpValue', value);
   for (const [key, value] of qtEngine.names) insert(key, 'namesValue', value);
-  for (const [key, value] of personalNames) insert(key, 'personalValue', value);
-  return { root, maxLen: Math.min(maxLen, 30), entryCount, personalCount: personalNames.size };
+  for (const [key, value] of personalNames) insert(key, 'personalValue', value, 120);
+  return { root, maxLen, entryCount, personalCount: personalNames.size };
 }
 
 function getQtLookupIndex() {
