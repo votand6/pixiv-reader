@@ -12,6 +12,10 @@
     href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#1e1e2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 
 <body>
@@ -95,12 +99,17 @@
             <span class="panel__icon">🀄</span>
             <span class="panel__label">Văn bản tiếng Trung / Raw</span>
             <button id="btn-paste-content" class="btn btn-xs btn-ghost">📋 Dán</button>
+            <button id="btn-import-txt" class="btn btn-xs btn-ghost" title="Chọn file văn bản .txt">📄 Nhập .txt</button>
+            <input id="file-import-txt" type="file" accept=".txt,text/plain" hidden />
             <button id="btn-glossary" class="btn btn-xs btn-ghost" style="margin-left: 4px;" title="Thêm nhanh Names riêng">🏷️ Names nhanh</button>
           </div>
 
-          <textarea id="source-content" class="text-area"
-            placeholder="Dán văn bản tiếng Trung (Raw) hoặc bản dịch còn dính chữ Hán vào đây..."
-            spellcheck="false"></textarea>
+          <div id="source-dropzone" class="source-dropzone">
+            <textarea id="source-content" class="text-area"
+              placeholder="Dán văn bản tiếng Trung (Raw), hoặc kéo thả file .txt vào đây..."
+              spellcheck="false"></textarea>
+            <div class="drop-overlay" aria-hidden="true">📄 Thả file .txt để nhập</div>
+          </div>
 
           <div class="panel__foot">
             <span id="src-char-count" class="stat-pill">0 ký tự</span>
