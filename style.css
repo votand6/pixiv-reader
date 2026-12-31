@@ -430,3 +430,4 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .range-btns button:hover { border-color: var(--accent); color: var(--text); }
 /* Neutral application label */
 .app-tag { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink, #2B2622); background: var(--note, #FBEBA6); }
+\n/* TTS quick speed presets */\n.tts-rate-presets { gap: 4px; }\n.tts-rate-presets button { padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text2); font-size: .7rem; cursor: pointer; }\n.tts-rate-presets button:hover { color: var(--text); border-color: var(--accent); }\n
