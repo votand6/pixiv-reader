@@ -34,4 +34,6 @@
     if (e.target.closest('.story-item') && !e.target.closest('[data-act]')) close();
   });
   close();
+
+  document.body.appendChild(Object.assign(document.createElement('script'), { src: 'sync.js' }));
 })();
