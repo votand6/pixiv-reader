@@ -431,16 +431,3 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 /* Neutral application label */
 .app-tag { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink, #2B2622); background: var(--note, #FBEBA6); }
 \n/* TTS quick speed presets */\n.tts-rate-presets { gap: 4px; }\n.tts-rate-presets button { padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text2); font-size: .7rem; cursor: pointer; }\n.tts-rate-presets button:hover { color: var(--text); border-color: var(--accent); }\n
-
-/* Pixiv public import */
-.pixiv-import-box { width: min(620px, 94vw); max-width: 620px; max-height: 88vh; overflow-y: auto; text-align: left; }
-.pixiv-import-box h3 { margin-bottom: 8px; }
-.pixiv-import-box > p { margin-bottom: 14px; font-size: .82rem; line-height: 1.5; }
-.pixiv-field { display: block; margin: 10px 0; color: var(--text2); font-size: .78rem; text-align: left; }
-.pixiv-field input { display: block; width: 100%; margin-top: 5px; padding: 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: .82rem; }
-.pixiv-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-.pixiv-status { color: var(--text2); font-size: .8rem; line-height: 1.5; margin-top: 10px; white-space: pre-wrap; }
-.pixiv-chapter-list { display: flex; flex-direction: column; gap: 5px; max-height: 280px; overflow-y: auto; margin-top: 12px; }
-.pixiv-chapter { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); font-size: .8rem; }
-.pixiv-chapter input { margin-top: 3px; accent-color: var(--accent); }
-.pixiv-note { display: block; margin-top: 12px; color: var(--text3); font-size: .72rem; line-height: 1.5; }
