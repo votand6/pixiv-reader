@@ -1,8 +1,5 @@
 .pane-tabs, #btn-tts-more { display: none; }
 @media (hover: none) {
-  .story-item__tools { display: flex; }
-  .story-item__tools button { padding: 8px; }
-  .story-item__grip { display: none; }
   .group__del { opacity: 1; }
 }
 @media (max-width: 768px) {
@@ -10,25 +7,32 @@
   .btn, .btn-tts { min-height: 40px; }
   .sidebar:not(.collapsed) { box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); overflow-y: auto; padding-top: calc(16px + env(safe-area-inset-top)); }
   .story-list { min-height: 200px; }
-  .sidebar-fab { top: calc(10px + env(safe-area-inset-top)); }
-  .topbar { padding: calc(8px + env(safe-area-inset-top)) 10px 8px; }
+  .sidebar-fab { top: calc(8px + env(safe-area-inset-top)); }
+
+  /* Chỉ nghe: ẩn phần dịch và chỉnh sửa */
+  #btn-open-folder, #btn-new-story, #btn-import-story, .btn-group-add,
+  .story-item__tools, .story-item__grip, .group__del,
+  .panel-source, .divider-col, .panel-translated .panel__head,
+  .topbar__actions, .story-author-edit, #btn-fix-name,
+  .panel-translated .panel__foot > :not(#btn-resume),
+  .panel-translated .panel__foot:has(#btn-resume.hidden),
+  .trans-placeholder > * { display: none !important; }
+  .workspace[data-show] .panel-translated { display: flex; }
+  .trans-placeholder::after { content: "Bấm 🌸 để chọn truyện"; }
+
+  .topbar { min-height: 56px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; }
   .sidebar-fab:not(.hidden) ~ .main .topbar { padding-left: 62px; }
-  .topbar__left { flex-basis: 100%; }
-  .story-title-edit { flex: 1; min-width: 0; max-width: none; }
-  .story-author-edit { width: 30%; }
-  .topbar__actions { width: 100%; justify-content: flex-end; }
-  .pane-tabs { display: flex; border-bottom: 1px solid var(--border); }
-  .pane-tabs button { flex: 1; min-height: 42px; color: var(--text2); border-bottom: 3px solid transparent; }
-  .pane-tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-  .workspace[data-show="zh"] .panel-translated, .workspace[data-show="vi"] .panel-source { display: none; }
-  .translated-display { font-size: 1.05rem; }
+  .story-title-edit { flex: 1; min-width: 0; max-width: none; pointer-events: none; }
+  .translated-display { font-size: 1.1rem; }
+  #btn-resume { width: 100%; }
+
   .tts-bar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   .tts-bar__inner { gap: 8px; }
   .tts-waveform { display: none; }
+  .tts-controls .btn-tts { min-width: 48px; min-height: 48px; }
   #btn-tts-more { display: inline-flex; margin-left: auto; }
   .tts-progress-section { order: 3; flex-basis: 100%; }
   .tts-bar.open .tts-settings { display: flex; order: 4; flex-basis: 100%; max-height: 35dvh; overflow-y: auto; gap: 10px; }
   .tts-bar.open .tts-setting { flex-wrap: wrap; max-width: 100%; }
   .tts-select { max-width: 70vw; }
-  .fix-name { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }

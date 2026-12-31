@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixiv-reader-shell-v3';
+const CACHE_NAME = 'pixiv-reader-shell-v4';
 const APP_SHELL = ['./', './index.html', './style.css', './app.js', './mobile.css', './mobile.js', './sync.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
