@@ -436,3 +436,11 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .tts-rate-presets button { padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text2); font-size: .7rem; cursor: pointer; }
 .tts-rate-presets button:hover { color: var(--text); border-color: var(--accent); }
 
+
+
+/* ── TXT DRAG & DROP ─────────────────────────────── */
+.source-dropzone { position: relative; display: flex; flex: 1; min-height: 0; }
+.source-dropzone .text-area { width: 100%; min-height: 0; }
+.drop-overlay { display: none; position: absolute; inset: 8px; z-index: 5; align-items: center; justify-content: center; border: 2px dashed var(--accent); border-radius: 12px; background: rgba(30,30,46,.92); color: var(--text); font-size: 1rem; font-weight: 600; pointer-events: none; }
+.source-dropzone.is-dragover .drop-overlay { display: flex; }
+.source-dropzone.is-dragover .text-area { opacity: .35; }
