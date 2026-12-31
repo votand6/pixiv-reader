@@ -26,6 +26,7 @@ const qtEngine = {
   phienAm: new Map(),     // ChinesePhienAmWords.txt
   luatNhan: [],           // LuatNhan.txt [{pattern, replace, regex}]
   maxKeyLen: 1,           // Độ dài cụm từ dài nhất để tối ưu Longest-Match
+  lookupIndex: null,
   loaded: { names: 0, vp: 0, pa: 0, ln: 0 }
 };
 
@@ -108,6 +109,7 @@ function bindEvents() {
   });
   $('btn-qt-dict-close').addEventListener('click', () => $('qt-dict-modal').classList.add('hidden'));
   $('btn-qt-clear-dict').addEventListener('click', clearQtDictionaries);
+  $('btn-qt-benchmark').addEventListener('click', benchmarkQtTranslation);
 
   $('file-qt-names').addEventListener('change', e => handleDictUpload(e, 'names'));
   $('file-qt-vp').addEventListener('change', e => handleDictUpload(e, 'vp'));
@@ -245,6 +247,7 @@ async function handleDictUpload(e, type) {
 function applyQtDictData(type, rawText) {
   if (!rawText) return;
   const parsed = parseQtDictText(rawText, type);
+  qtEngine.lookupIndex = null;
   if (type === 'names') {
     qtEngine.names = parsed;
     qtEngine.loaded.names = parsed.size;
@@ -276,6 +279,7 @@ async function clearQtDictionaries() {
   qtEngine.vietPhrase.clear();
   qtEngine.phienAm.clear();
   qtEngine.luatNhan = [];
+  qtEngine.lookupIndex = null;
   qtEngine.maxKeyLen = 1;
   qtEngine.loaded = { names: 0, vp: 0, pa: 0, ln: 0 };
   updateQtDictStatusUI();
@@ -316,189 +320,170 @@ function buildPersonalNamesMap() {
   return map;
 }
 
-// Tạo Trie một lần cho toàn bộ Names cá nhân trong mỗi lượt dịch.
-function buildPersonalNamesTrie(personalNames) {
-  const root = { children: new Map(), terminal: false };
-  for (const [key, value] of personalNames) {
-    if (!key) continue;
+// Shared trie: personal Names > Names.txt > VietPhrase.txt.
+function buildQtLookupIndex(personalNames = buildPersonalNamesMap()) {
+  const root = { children: new Map() };
+  let maxLen = 15;
+  let entryCount = 0;
+  const insert = (key, type, value) => {
+    if (!key || key.length > 30) return;
     let node = root;
     for (let i = 0; i < key.length; i++) {
       const ch = key[i];
       let next = node.children.get(ch);
       if (!next) {
-        next = { children: new Map(), terminal: false };
+        next = { children: new Map() };
         node.children.set(ch, next);
       }
       node = next;
     }
-    node.terminal = true;
-    node.value = value;
-  }
-  return root;
+    node[type] = value;
+    maxLen = Math.max(maxLen, key.length);
+    entryCount++;
+  };
+  for (const [key, value] of qtEngine.vietPhrase) insert(key, 'vpValue', value);
+  for (const [key, value] of qtEngine.names) insert(key, 'namesValue', value);
+  for (const [key, value] of personalNames) insert(key, 'personalValue', value);
+  return { root, maxLen: Math.min(maxLen, 30), entryCount, personalCount: personalNames.size };
 }
 
-// Trả về độ dài key khớp dài nhất tại vị trí start, hoặc 0 nếu không có.
-function findPersonalNameMatchLength(text, start, trie) {
-  let node = trie;
-  let best = 0;
-  for (let i = start; i < text.length; i++) {
+function getQtLookupIndex() {
+  if (!qtEngine.lookupIndex) qtEngine.lookupIndex = buildQtLookupIndex();
+  return qtEngine.lookupIndex;
+}
+
+function findQtTrieMatches(text, start, index, limit = index.maxLen) {
+  let node = index.root;
+  let personal = null, names = null, vietPhrase = null;
+  const end = Math.min(text.length, start + limit);
+  for (let i = start; i < end; i++) {
     node = node.children.get(text[i]);
     if (!node) break;
-    if (node.terminal) best = i - start + 1;
+    const length = i - start + 1;
+    if (node.personalValue !== undefined) personal = { length, value: node.personalValue };
+    if (node.namesValue !== undefined) names = { length, value: node.namesValue };
+    if (node.vpValue !== undefined) vietPhrase = { length, value: node.vpValue };
   }
-  return best;
-}
-
-// Kiểm tra nhanh có tên riêng nào bắt đầu tại vị trí start hay không.
-function hasPersonalNameAt(text, start, trie) {
-  let node = trie;
-  for (let i = start; i < text.length; i++) {
-    node = node.children.get(text[i]);
-    if (!node) return false;
-    if (node.terminal) return true;
-  }
-  return false;
+  return { personal, names, vietPhrase };
 }
 
 function translateWithQuickTranslator(rawText) {
-  const mode = $('qt-mode-select').value; // 'vietphrase_1' | 'vietphrase_all' | 'hanviet'
+  const mode = $('qt-mode-select').value;
   const dropParticles = $('qt-drop-particles').checked;
-  const personalNames = buildPersonalNamesMap();
-  const personalNamesTrie = buildPersonalNamesTrie(personalNames);
-
-  // Tách theo từng dòng để giữ nguyên định dạng đoạn văn
-  const lines = rawText.split(/\r?\n/);
-  const translatedLines = lines.map(line => {
-    if (!line.trim()) return '';
-    return translateSingleLineQT(line, mode, dropParticles, personalNames, personalNamesTrie);
-  });
-
-  return translatedLines.join('\n');
+  const index = getQtLookupIndex();
+  return rawText.split(/\r?\n/).map(line => line.trim() ? translateSingleLineQT(line, mode, dropParticles, index) : '').join('\n');
 }
 
-function translateSingleLineQT(line, mode, dropParticles, personalNames, personalNamesTrie) {
+function translateSingleLineQT(line, mode, dropParticles, index) {
   const tokens = [];
   let i = 0;
   const len = line.length;
-  const maxLen = Math.max(qtEngine.maxKeyLen, 15);
-
   while (i < len) {
     const ch = line[i];
-
-    // 1. Dấu câu tiếng Trung
     if (CN_PUNCT_MAP[ch]) {
       tokens.push({ text: CN_PUNCT_MAP[ch], isWord: false });
       i++;
       continue;
     }
-
-    // 2. Ký tự không phải chữ Hán (chữ Latin, số, dấu câu chuẩn...) -> giữ nguyên
     if (!/[\u4e00-\u9fa5]/.test(ch)) {
       let nonCn = '';
-      while (i < len && !/[\u4e00-\u9fa5]/.test(line[i]) && !CN_PUNCT_MAP[line[i]]) {
-        nonCn += line[i];
-        i++;
-      }
+      while (i < len && !/[\u4e00-\u9fa5]/.test(line[i]) && !CN_PUNCT_MAP[line[i]]) nonCn += line[i++];
       tokens.push({ text: nonCn, isWord: false });
       continue;
     }
-
-    // 3. Chế độ Hán Việt thuần
     if (mode === 'hanviet') {
-      const pa = qtEngine.phienAm.get(ch) || ch;
-      tokens.push({ text: pa, isWord: true, at: i, len: 1 });
+      tokens.push({ text: qtEngine.phienAm.get(ch) || ch, isWord: true, at: i, len: 1 });
       i++;
       continue;
     }
 
-    // 4. Thuật toán Longest-Match: Tìm cụm dài nhất từ maxLen xuống 1
-    let matched = false;
-    let limit = Math.min(maxLen, len - i);
-    const own = findPersonalNameMatchLength(line, i, personalNamesTrie);
-    if (own) {
-      limit = own;
-    } else {
-      // Giữ nguyên ranh giới Names cá nhân: không để cụm từ từ điển
-      // nuốt qua vị trí bắt đầu của một tên riêng ở phía sau.
+    const limit = Math.min(index.maxLen, len - i);
+    let matches = findQtTrieMatches(line, i, index, limit);
+    if (!matches.personal) {
       for (let offset = 1; offset < limit; offset++) {
-        if (hasPersonalNameAt(line, i + offset, personalNamesTrie)) {
-          limit = offset;
+        if (findQtTrieMatches(line, i + offset, index, index.maxLen).personal) {
+          matches = findQtTrieMatches(line, i, index, offset);
           break;
         }
       }
     }
 
-    for (let l = limit; l >= 1; l--) {
-      const sub = line.substr(i, l);
+    let chosen = null;
+    if (matches.personal) chosen = { ...matches.personal, type: 'personal' };
+    else if (matches.names && (!matches.vietPhrase || matches.names.length >= matches.vietPhrase.length)) chosen = { ...matches.names, type: 'names' };
+    else if (matches.vietPhrase) chosen = { ...matches.vietPhrase, type: 'vp' };
 
-      // Ưu tiên 1: Names cá nhân (trong nút Names nhanh)
-      if (personalNames.has(sub)) {
-        tokens.push({ text: personalNames.get(sub), isWord: true, at: i, len: l });
-        i += l;
-        matched = true;
-        break;
-      }
-
-      // Ưu tiên 2: Names.txt
-      if (qtEngine.names.has(sub)) {
-        const val = qtEngine.names.get(sub).split('/')[0];
-        tokens.push({ text: val, isWord: true, at: i, len: l });
-        i += l;
-        matched = true;
-        break;
-      }
-
-      // Ưu tiên 3: VietPhrase.txt
-      if (qtEngine.vietPhrase.has(sub)) {
-        const rawVal = qtEngine.vietPhrase.get(sub);
-        // Nếu bật lọc hư từ và từ đơn là hư từ (ví dụ 的, 了) -> bỏ qua
-        if (l === 1 && dropParticles && PARTICLES_SET.has(sub)) {
-          i += 1;
-          matched = true;
-          break;
-        }
-        const formatted = mode === 'vietphrase_all' && rawVal.includes('/')
-          ? `[${rawVal}]`
-          : rawVal.split('/')[0];
-        tokens.push({ text: formatted, isWord: true, at: i, len: l });
-        i += l;
-        matched = true;
-        break;
-      }
-    }
-
-    // Ưu tiên 4: Không có trong VietPhrase -> Fallback về Phiên Âm Hán Việt
-    if (!matched) {
-      if (dropParticles && PARTICLES_SET.has(ch)) {
+    if (chosen) {
+      const key = line.slice(i, i + chosen.length);
+      if (chosen.type === 'vp' && chosen.length === 1 && dropParticles && PARTICLES_SET.has(key)) {
         i++;
         continue;
       }
-      const pa = qtEngine.phienAm.get(ch) || ch;
-      tokens.push({ text: pa, isWord: true, at: i, len: 1 });
-      i++;
+      let value = chosen.value;
+      if (chosen.type !== 'personal') {
+        value = mode === 'vietphrase_all' && chosen.type === 'vp' && value.includes('/')
+          ? '[' + value + ']'
+          : value.split('/')[0];
+      }
+      tokens.push({ text: value, isWord: true, at: i, len: chosen.length });
+      i += chosen.length;
+      continue;
     }
+    if (dropParticles && PARTICLES_SET.has(ch)) {
+      i++;
+      continue;
+    }
+    tokens.push({ text: qtEngine.phienAm.get(ch) || ch, isWord: true, at: i, len: 1 });
+    i++;
   }
 
   lastTokens = tokens;
-
-  // Ghép các token lại với khoảng trắng hợp lý
   let result = '';
   for (let k = 0; k < tokens.length; k++) {
     const cur = tokens[k];
     const prev = k > 0 ? tokens[k - 1] : null;
-    if (prev && cur.isWord && (prev.isWord || /[,.;:!?)\]»"']$/.test(prev.text.trim()))) {
-      result += ' ';
-    }
+    if (prev && cur.isWord && (prev.isWord || /[,.;:!?)\]»"']$/.test(prev.text.trim()))) result += ' ';
     result += cur.text;
   }
-
-  // Áp dụng Luật Nhân (nếu có nạp file LuatNhan.txt)
-  for (const rule of qtEngine.luatNhan) {
-    result = result.replace(rule.regex, rule.replaced);
-  }
-
-  // Chuẩn hóa khoảng trắng và tự động viết hoa đầu câu
+  for (const rule of qtEngine.luatNhan) result = result.replace(rule.regex, rule.replaced);
   return formatVietnameseCase(result);
+}
+
+function benchmarkQtTranslation() {
+  if (!qtEngine.loaded.names && !qtEngine.loaded.vp && !state.meta.glossary) {
+    showToast('Hãy nạp Names.txt hoặc VietPhrase.txt trước khi benchmark.', 'error');
+    return;
+  }
+  const output = $('qt-benchmark-result');
+  output.textContent = 'Đang đo...';
+  const buildStart = performance.now();
+  qtEngine.lookupIndex = null;
+  const index = getQtLookupIndex();
+  const buildMs = performance.now() - buildStart;
+  const keys = [...qtEngine.names.keys(), ...qtEngine.vietPhrase.keys()];
+  const seed = keys.length ? keys.slice(0, 120).join('，') : '修仙世界主角朋友師父';
+  const repeatTo = target => {
+    let value = '';
+    while (value.length < target) value += seed;
+    return value.slice(0, target);
+  };
+  const matchHeavy = keys.length ? keys.slice(0, 300).join('') : '修仙世界主角朋友師父';
+  const workloads = [
+    { label: 'Truyện ngắn', text: repeatTo(1200) },
+    { label: 'Truyện dài', text: repeatTo(30000) },
+    { label: 'Tra cứu dày (nhiều key từ điển)', text: repeatTo(30000) + matchHeavy.slice(0, 10000) }
+  ];
+  const results = workloads.map(item => {
+    const start = performance.now();
+    const translated = translateWithQuickTranslator(item.text);
+    const elapsed = Math.max(0.01, performance.now() - start);
+    return item.label + ': ' + elapsed.toFixed(2) + ' ms | ' +
+      item.text.length.toLocaleString() + ' ký tự | ' +
+      Math.round(item.text.length / (elapsed / 1000)).toLocaleString() + ' ký tự/giây';
+  });
+  output.textContent = 'Chỉ mục: ' + index.entryCount.toLocaleString() +
+    ' mục | Names cá nhân: ' + index.personalCount.toLocaleString() +
+    '\nDựng Trie: ' + buildMs.toFixed(2) + ' ms\n\n' + results.join('\n');
 }
 
 function formatVietnameseCase(str) {
@@ -1331,6 +1316,7 @@ function closeGlossaryModal() {
 
 function saveGlossaryRules() {
   state.meta.glossary = $('glossary-rules').value;
+  qtEngine.lookupIndex = null;
   saveMeta();
   showToast('Đã lưu danh sách Names cá nhân! 🏷️', 'success');
   closeGlossaryModal();
