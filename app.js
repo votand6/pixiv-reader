@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════
-   Pixiv Story Reader 18+ — QuickTranslator Mod Engine
+   Pixiv Story Reader — QuickTranslator
    Based on QuickTranslator (ngoctay@tangthuvien.vn)
 ═══════════════════════════════════════════════════ */
 
@@ -33,7 +33,6 @@ let saveDirHandle = null;
 // ── DOM REFS ─────────────────────────────────────────
 const $ = id => document.getElementById(id);
 
-const ageGate = $('age-gate');
 const app = $('app');
 const sidebar = $('sidebar');
 const storyList = $('story-list');
@@ -69,22 +68,6 @@ async function init() {
   bindEvents();
   await loadQtDictionariesFromIDB();
   await restoreSavedFolderHandle();
-}
-
-// ── AGE GATE ─────────────────────────────────────────
-if ($('btn-confirm-age')) {
-  $('btn-confirm-age').addEventListener('click', () => {
-    sessionStorage.setItem('age_confirmed', '1');
-    ageGate.classList.add('hidden');
-    app.classList.remove('hidden');
-  });
-  $('btn-deny-age').addEventListener('click', () => {
-    window.location.href = 'https://www.google.com';
-  });
-  if (sessionStorage.getItem('age_confirmed') === '1') {
-    ageGate.classList.add('hidden');
-    app.classList.remove('hidden');
-  }
 }
 
 // ── SIDEBAR TOGGLE ────────────────────────────────────
@@ -1627,31 +1610,8 @@ $('name-form').addEventListener('submit', e => {
   showToast(`Đã lưu ${cn} = ${vi} và dịch lại`, 'success');
 });
 
-// ── THANH BƯỚC + TRẠNG THÁI LƯU ───────────────────────
+// ── TRẠNG THÁI LƯU ───────────────────────────────────
 function updateUI() {
-  const l = qtEngine.loaded;
-  const steps = [
-    ['Thư mục save', btnOpenFolder.classList.contains('btn-ghost'), () => pickOrReconnectFolder()],
-    ['Từ điển', l.names + l.vp + l.pa > 0 || !!state.meta.glossary, () => $('btn-qt-dict').click()],
-    ['Đặt tên truyện', !!state.currentId, openNewModal],
-    ['Dán nội dung', !!sourceContent.value.trim(), () => sourceContent.focus()],
-    ['Dịch', state.ttsParas.length > 0, handleTranslate],
-    ['Nghe', state.ttsPlaying, startTTSFromTranslation],
-  ];
-  const next = steps.findIndex(s => !s[1]);
-  const key = steps.map(s => +s[1]).join('');
-  const nav = $('steps');
-  if (nav.dataset.key !== key) {
-    nav.dataset.key = key;
-    nav.innerHTML = '';
-    steps.forEach(([name, done, run], i) => {
-      const b = document.createElement('button');
-      b.className = 'step' + (done ? ' done' : '') + (i === next ? ' next' : '');
-      b.textContent = (done ? '✓ ' : `${i + 1}. `) + name;
-      b.onclick = run;
-      nav.appendChild(b);
-    });
-  }
   $('save-status').textContent = !state.currentId ? '' : !saveDirHandle ? 'Chưa lưu ra máy' : state.dirty ? 'Đang lưu…' : 'Đã lưu';
 }
 
