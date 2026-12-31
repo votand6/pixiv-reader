@@ -86,11 +86,14 @@ async function seriesInfo(seriesId) {
     const rows = page.thumbnails && Array.isArray(page.thumbnails.novel) ? page.thumbnails.novel : [];
     if (!rows.length) break;
     for (const row of rows) {
-      if (!row || !/^\d{1,20}$/.test(String(row.id || ""))) continue;
+      // Fail closed: do not even list chapters whose public/general status is unknown or restricted.
+      if (!row || Number(row.xRestrict) !== 0 || row.isMasked === true ||
+          row.isPrivate === true || row.isVisible === false || row.visible === false ||
+          !/^\d{1,20}$/.test(String(row.id || ""))) continue;
       chapters.push({
         id: String(row.id),
         title: String(row.title || ("Chapter " + (chapters.length + 1))).slice(0, 180),
-        xRestrict: row.xRestrict === undefined ? null : Number(row.xRestrict)
+        xRestrict: 0
       });
       if (chapters.length >= MAX_SERIES_PREVIEW) break;
     }
