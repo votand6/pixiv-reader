@@ -90,10 +90,6 @@ $('btn-open-sidebar').addEventListener('click', () => {
 function bindEvents() {
   btnOpenFolder.addEventListener('click', pickOrReconnectFolder);
   $('btn-new-story').addEventListener('click', openNewModal);
-  $('btn-pixiv-import').addEventListener('click', openPixivImport);
-  $('pixiv-preview').addEventListener('click', previewPixivImport);
-  $('pixiv-import-selected').addEventListener('click', importSelectedPixiv);
-  $('pixiv-close').addEventListener('click', () => $('pixiv-import-modal').classList.add('hidden'));
   $('btn-save').addEventListener('click', saveCurrentStory);
   $('btn-download-txt').addEventListener('click', () => downloadFile('txt'));
   $('btn-download-json').addEventListener('click', () => downloadFile('json'));
@@ -1436,120 +1432,6 @@ function showToast(msg, type = '') {
   setTimeout(() => t.remove(), 3200);
 }
 
-
-// ── PIXIV PUBLIC LINK IMPORT ─────────────────────────
-let pixivPreview = null;
-function openPixivImport() {
-  if (!saveDirHandle) {
-    showToast('Hãy kết nối thư mục save trước khi nhập truyện Pixiv.', 'error');
-    return;
-  }
-  $('pixiv-worker-url').value = localStorage.getItem('pixiv_reader_worker_url') || '';
-  $('pixiv-import-status').textContent = '';
-  $('pixiv-chapter-list').innerHTML = '';
-  $('pixiv-import-selected').disabled = true;
-  pixivPreview = null;
-  $('pixiv-import-modal').classList.remove('hidden');
-  $('pixiv-url').focus();
-}
-function pixivWorkerBase() {
-  const raw = $('pixiv-worker-url').value.trim().replace(/\/$/, '');
-  let u;
-  try { u = new URL(raw); } catch { throw new Error('Nhập địa chỉ Cloudflare Worker hợp lệ trước.'); }
-  if (u.protocol !== 'https:') throw new Error('Worker phải dùng HTTPS.');
-  localStorage.setItem('pixiv_reader_worker_url', raw);
-  return raw;
-}
-async function pixivRequest(url, action, ids = []) {
-  const base = pixivWorkerBase();
-  const params = new URLSearchParams({ url, action });
-  if (ids.length) params.set('ids', ids.join(','));
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
-  try {
-    const response = await fetch(base + '/api/pixiv?' + params.toString(), { signal: controller.signal });
-    const data = await response.json();
-    if (!response.ok || data.error) throw new Error(data.error || ('Worker HTTP ' + response.status));
-    return data;
-  } catch (error) {
-    if (error.name === 'AbortError') throw new Error('Hết thời gian chờ. Thử lại với ít chương hơn.');
-    throw error;
-  } finally { clearTimeout(timer); }
-}
-async function previewPixivImport() {
-  const link = $('pixiv-url').value.trim();
-  if (!link) { $('pixiv-import-status').textContent = 'Dán link Pixiv trước.'; return; }
-  const button = $('pixiv-preview');
-  button.disabled = true;
-  $('pixiv-import-status').textContent = 'Đang kiểm tra link công khai…';
-  $('pixiv-chapter-list').innerHTML = '';
-  $('pixiv-import-selected').disabled = true;
-  pixivPreview = null;
-  try {
-    const data = await pixivRequest(link, 'preview');
-    if (!Array.isArray(data.chapters) || !data.chapters.length) throw new Error('Không tìm thấy chương có thể hiển thị.');
-    pixivPreview = { link, data };
-    const heading = data.kind === 'series'
-      ? '<strong>' + escapeHtml(data.title || 'Series') + '</strong><br>' + data.chapters.length + ' chương được liệt kê. Chọn tối đa 20 chương để nhập.'
-      : '<strong>' + escapeHtml(data.title || 'Truyện đơn') + '</strong><br>Tác giả: ' + escapeHtml(data.author || 'Không rõ');
-    $('pixiv-import-status').innerHTML = heading;
-    $('pixiv-chapter-list').innerHTML = data.chapters.map((chapter, index) =>
-      '<label class="pixiv-chapter"><input type="checkbox" value="' + escapeHtml(chapter.id) + '" ' + (data.kind === 'single' ? 'checked' : '') + '><span>' + escapeHtml((index + 1) + '. ' + chapter.title) + '</span></label>'
-    ).join('');
-    $('pixiv-import-selected').disabled = false;
-  } catch (error) {
-    $('pixiv-import-status').textContent = 'Không thể kiểm tra: ' + error.message;
-  } finally { button.disabled = false; }
-}
-async function importSelectedPixiv() {
-  if (!pixivPreview) return;
-  const ids = [...$('pixiv-chapter-list').querySelectorAll('input:checked')].map(el => el.value);
-  if (!ids.length || ids.length > 20) {
-    $('pixiv-import-status').textContent = 'Chọn từ 1 đến 20 chương mỗi lần.';
-    return;
-  }
-  const button = $('pixiv-import-selected');
-  button.disabled = true;
-  $('pixiv-import-status').textContent = 'Đang tải và xác minh quyền truy cập từng chương…';
-  try {
-    const result = await pixivRequest(pixivPreview.link, 'import', ids);
-    if (!Array.isArray(result.novels) || !result.novels.length) throw new Error('Pixiv không trả về chương hợp lệ.');
-    flushDirty();
-    const imported = [];
-    for (const novel of result.novels) {
-      let title = String(novel.title || 'Pixiv novel').trim().slice(0, 120);
-      const base = title;
-      let suffix = 2;
-      while (state.stories.some(s => s.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
-        title = (base.slice(0, 110) + ' (' + suffix++ + ')').slice(0, 120);
-      }
-      const story = {
-        id: Date.now().toString() + '_' + Math.random().toString(36).slice(2, 7),
-        title,
-        author: String(novel.author || '').slice(0, 60),
-        source: String(novel.content || ''),
-        translated: '',
-        date: new Date().toISOString()
-      };
-      state.stories.unshift(story);
-      state.meta.order.unshift(story.id);
-      await writeJsonToFolder(story.id + '.json', story);
-      imported.push(story);
-    }
-    saveMeta();
-    if (imported.length) {
-      loadStory(imported[0].id, { silent: true });
-      updateUI();
-    }
-    $('pixiv-import-status').textContent = 'Đã nhập ' + imported.length + ' chương vào thư viện. Bấm “Dịch QuickTranslator” để dịch.';
-    $('pixiv-chapter-list').innerHTML = '';
-    pixivPreview = null;
-    showToast('Đã nhập ' + imported.length + ' chương Pixiv.', 'success');
-  } catch (error) {
-    $('pixiv-import-status').textContent = 'Nhập chưa hoàn tất: ' + error.message;
-    renderSidebar();
-  } finally { button.disabled = false; }
-}
 
 // ── IMPORT STORY FROM JSON FILE ──────────────────────
 async function handleImportFile(e) {
