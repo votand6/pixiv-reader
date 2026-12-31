@@ -56,34 +56,18 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .btn-translate { font-size: .9rem; padding: 9px 20px; }
 
 /* ── BADGE 18+ ───────────────────────────────────── */
-.badge-18 {
-  display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg,#ef4444,#dc2626);
-  color:#fff; font-weight:700; font-size:.7rem;
-  padding: 2px 7px; border-radius: 99px; letter-spacing:.05em;
-}
+
 .badge-sm { font-size: .6rem; padding: 1px 5px; }
 
 /* ── AGE GATE ────────────────────────────────────── */
-.age-gate {
-  position: fixed; inset: 0; z-index: 9999;
-  display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at 50% 0%, #1e0533 0%, #0d0d12 70%);
-}
-.age-gate__box {
-  position: relative; z-index: 1;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 20px; padding: 48px 40px;
-  max-width: 460px; width: 90%; text-align: center;
-  box-shadow: 0 0 80px rgba(124,58,237,.25);
-  animation: fadeUp .5s ease;
-}
-.age-gate__logo { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; }
-.age-gate__logo h1 { font-size: 1.6rem; font-weight: 700; background: linear-gradient(135deg,#c084fc,#818cf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+
+
+
 .logo-bloom { font-size: 2rem; animation: spin 6s linear infinite; }
-.age-gate__sub { color: var(--text2); font-size: .9rem; margin-bottom: 20px; }
-.age-gate__warning { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3); border-radius: var(--radius-sm); padding: 14px 18px; color: #fca5a5; font-size: .85rem; line-height: 1.6; margin-bottom: 28px; }
-.age-gate__btns { display: flex; flex-direction: column; gap: 10px; }
+
+
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
 
@@ -434,10 +418,6 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .sidebar__foot input { accent-color: var(--accent); }
 
 /* ── THANH BƯỚC, MENU, TẠO TRUYỆN ───────────────── */
-.steps { display: flex; gap: 6px; padding: 8px 16px; overflow-x: auto; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.step { white-space: nowrap; font-size: .78rem; color: var(--text2); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); }
-.step.done { color: var(--success); border-color: transparent; }
-.step.next { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
 .save-status { font-size: .74rem; color: var(--text2); align-self: center; }
 .more { position: relative; }
 .more summary { list-style: none; cursor: pointer; }
@@ -464,3 +444,5 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
 .range-btns { display: flex; gap: 6px; margin: -4px 0 12px; }
 .range-btns button { flex: 1; padding: 6px 0; font-size: .85rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); }
 .range-btns button:hover { border-color: var(--accent); color: var(--text); }
+/* Neutral application label */
+.app-tag { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink, #2B2622); background: var(--note, #FBEBA6); }
