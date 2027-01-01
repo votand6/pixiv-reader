@@ -26,8 +26,20 @@
     return [...groups, ...all.filter(s => !sg[s.id]).map(s => ({ key:s.id, title:s.title, data:s, items:[s] }))];
   };
   const descOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
-  const safeCover = c => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(c || '') ? c : '';
-  const cover = b => safeCover(b.data.cover) ? `<img src="${b.data.cover}" alt="">` : `<span style="--h:${[...b.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360}">${escapeHtml(b.title)}</span>`;
+  const safeCover = value => /^data:image\\/(?:png|jpeg|webp|gif);base64,[\\w+/=]+$/.test(value || '') || /^image\\/[a-zA-Z0-9_.-]+$/.test(value || '');
+  const cover = b => safeCover(b.data.cover)
+    ? `<img ${b.data.cover.startsWith('data:') ? `src="${b.data.cover}"` : `data-local-cover="${escapeHtml(b.data.cover)}"`} alt="">`
+    : `<span style="--h:${[...b.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360}">${escapeHtml(b.title)}</span>`;
+  async function hydrateCoverImages(root = body) {
+    for (const img of root.querySelectorAll('img[data-local-cover]')) {
+      const path = img.dataset.localCover;
+      const url = await window.pixivResolveCoverImage?.(path);
+      if (url && img.isConnected && img.dataset.localCover === path) {
+        img.src = url;
+        img.removeAttribute('data-local-cover');
+      }
+    }
+  }
   const card = (b, cls='') => `<article class="lib__card ${cls}" data-key="${escapeHtml(b.key)}">
     <button type="button" class="lib__open"><div class="lib__cover">${cover(b)}</div><div class="lib__card-copy">
       <strong>${escapeHtml(b.title)}</strong><small>${b.group ? b.items.length+' chương' : 'Truyện lẻ'}</small><p>${escapeHtml(descOf(b))}</p>
@@ -46,12 +58,32 @@
       </section>
       <section class="lib__description"><span class="lib__chapter-head">GIỚI THIỆU</span><p>${escapeHtml(descOf(book))}</p></section>
       ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
+      hydrateCoverImages(body);
       return;
     }
     const term=search.value.trim().toLowerCase(), hits=list.filter(b=>b.title.toLowerCase().includes(term));
     body.innerHTML=hits.length ? `<div class="lib__intro"><span>LIBRARY / COLLECTION</span><p>${hits.length} mục trong thư viện</p></div><div class="lib__grid">${hits.map(b=>card(b)).join('')}</div>` : '<p class="lib__empty">Chưa có truyện hoặc không tìm thấy kết quả.</p>';
+    hydrateCoverImages(body);
   }
   const read=id=>{history.pushState(null,'',location.pathname+location.search);render();loadStory(id);};
+  body.addEventListener('paste', async e => {
+    if (!e.target.closest('.lib__detail-cover')) return;
+    const item = Array.from(e.clipboardData?.items || []).find(x => x.type.startsWith('image/'));
+    const file = item?.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    const match = route();
+    const book = match?.[1] && books().find(x => x.key === decodeURIComponent(match[1]));
+    if (!book) return;
+    try {
+      const path = await window.pixivSaveCoverImage(book.group ? 'group' : 'story', book.key, file);
+      book.data.cover = path;
+      render();
+      showToast('Đã lưu ảnh bìa vào thư mục image/.', 'success');
+    } catch (err) {
+      showToast('Không lưu được ảnh: ' + err.message, 'error');
+    }
+  });
   body.addEventListener('click',e=>{
     const chapter=e.target.closest('[data-story]'); if(chapter) return startListen(chapter.dataset.story);
     if(e.target.closest('[data-listen-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
