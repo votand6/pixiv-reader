@@ -131,6 +131,11 @@ function bindEvents() {
   $('btn-tts-stop').addEventListener('click', stopTTS);
   $('btn-tts-prev').addEventListener('click', () => moveTTSPara(-1));
   $('btn-tts-next').addEventListener('click', () => moveTTSPara(1));
+  ttsFill.parentElement.setAttribute('role', 'slider');
+  ttsFill.parentElement.setAttribute('aria-label', 'Vị trí phát');
+  ttsFill.parentElement.setAttribute('tabindex', '0');
+  ttsFill.parentElement.addEventListener('pointerdown', seekTTSFromPointer);
+  ttsFill.parentElement.addEventListener('keydown', e => { if (e.key === 'ArrowRight') moveTTSPara(1); else if (e.key === 'ArrowLeft') moveTTSPara(-1); });
 
   btnTranslate.addEventListener('click', handleTranslate);
   sourceContent.addEventListener('input', () => {
@@ -1099,6 +1104,25 @@ function updateTTSProgress() {
   const cur = total ? Math.min(state.ttsIndex + 1, total) : 0;
   ttsParaLabel.textContent = `Đoạn ${cur} / ${total}`;
   ttsFill.style.width = total ? `${Math.min(100, state.ttsIndex / total * 100)}%` : '0%';
+}
+
+// Cho phép kéo/chạm thanh tiến độ để chuyển đến đoạn tương ứng.
+function seekTTSFromPointer(event) {
+  if (!state.ttsParas.length) return;
+  const track = event.currentTarget;
+  const rect = track.getBoundingClientRect();
+  if (!rect.width) return;
+  const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  const target = Math.min(state.ttsParas.length - 1, Math.floor(ratio * state.ttsParas.length));
+  if (target === state.ttsIndex) return;
+  state.ttsRunId++;
+  clearTimeout(state.ttsStartGuard);
+  speechSynthesis.cancel();
+  state.ttsIndex = target;
+  state.ttsChunks = splitTTSChunks(state.ttsParas[target]);
+  state.ttsChunkIndex = 0;
+  updateTTSProgress();
+  if (state.ttsPlaying) speakCurrentTTSChunk(); else highlightPara(target);
 }
 
 // ── META & SAVE LOGIC ─────────────────────────────────
