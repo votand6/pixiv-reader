@@ -1301,6 +1301,7 @@ function playNextStory() {
   const next = i < 0 ? null : q.slice(i + 1).find(s => s.translated);
   if (!next) return false;
   loadStory(next.id, { silent: true });
+  window.__libraryListenStoryChanged?.(next);
   startTTSFromTranslation();
   return true;
 }
