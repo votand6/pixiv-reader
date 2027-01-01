@@ -60,7 +60,7 @@
     getFileHandle(name){ return makeDirectory('').getFileHandle(name); },
     removeEntry:del
   };
-  async function openPhoneFolder(){ saveDirHandle=phoneFolder; onFolderConnected(); await loadStoriesFromFolder(); }
+  async function openPhoneFolder(){ window.saveDirHandle=phoneFolder; onFolderConnected(); await loadStoriesFromFolder(); }
   async function api(path, token, accept='application/vnd.github+json') {
     const encoded=path.split('/').map(encodeURIComponent).join('/');
     const res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+encoded,{headers:{Authorization:'Bearer '+token,Accept:accept},cache:'no-store'});
