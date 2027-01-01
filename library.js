@@ -42,7 +42,7 @@
       const chapters = book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
       body.innerHTML = `<section class="lib__detail">
         <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ ĐỌC TRUYỆN</span></button>
-        <div class="lib__detail-info"><span class="lib__kicker">${book.group?'COLLECTION':'STORY'}</span><h3>${escapeHtml(book.title)}</h3></div>
+        <div class="lib__detail-info"><span class="lib__kicker">${book.group?'COLLECTION':'STORY'}</span><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
       </section>
       <section class="lib__description"><span class="lib__chapter-head">GIỚI THIỆU</span><p>${escapeHtml(descOf(book))}</p></section>
       ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
@@ -54,6 +54,7 @@
   const read=id=>{history.pushState(null,'',location.pathname+location.search);render();loadStory(id);};
   body.addEventListener('click',e=>{
     const chapter=e.target.closest('[data-story]'); if(chapter) return read(chapter.dataset.story);
+    if(e.target.closest('[data-listen-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return read(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
