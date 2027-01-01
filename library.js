@@ -32,7 +32,7 @@
   const card = (b, cls = '') => `<article class="lib__card ${cls}" data-key="${escapeHtml(b.key)}">
     <button type="button" class="lib__open"><div class="lib__cover">${cover(b)}</div>
       <strong>${escapeHtml(b.title)}</strong>
-      <small>${escapeHtml([b.items[0].author, b.group && b.items.length + ' chương'].filter(Boolean).join(' · '))}</small>
+      <small>${escapeHtml(b.group ? b.items.length + ' chương' : '')}</small>
       <p>${escapeHtml(descOf(b))}</p></button>
     <button type="button" class="btn btn-xs btn-ghost lib__edit">✏️ Sửa bìa, mô tả</button></article>`;
 
@@ -52,7 +52,7 @@
       return;
     }
     const term = search.value.trim().toLowerCase();
-    const hits = list.filter(b => (b.title + ' ' + (b.items[0].author || '')).toLowerCase().includes(term));
+    const hits = list.filter(b => b.title.toLowerCase().includes(term));
     body.innerHTML = hits.length ? `<div class="lib__grid">${hits.map(b => card(b)).join('')}</div>`
       : `<p class="lib__empty">${list.length ? 'Không tìm thấy' : 'Chưa có truyện. Quay lại để chọn thư mục save hoặc đồng bộ.'}</p>`;
   }
