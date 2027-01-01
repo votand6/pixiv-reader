@@ -51,7 +51,7 @@
     q('h2').textContent=book ? book.title : 'Thư viện';
     search.classList.toggle('hidden',!!book);
     if(book) {
-      const chapters = book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
+      const chapters = typeof sortChapterStories === 'function' ? sortChapterStories(book.items) : book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
       body.innerHTML = `<section class="lib__detail">
         <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ NGHE TRUYỆN</span></button>
         <div class="lib__detail-info"><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
