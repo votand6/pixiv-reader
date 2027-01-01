@@ -316,14 +316,16 @@
 
   <div id="new-modal" class="modal-overlay hidden">
     <form id="new-form" class="modal-box new-box">
+      <div class="new-box__eyebrow">✦ PIXIV READER · NEW STORY</div>
       <h3>Tạo truyện mới</h3>
-      <label>Tên truyện tiếng Trung<input id="new-title" maxlength="240" autocomplete="off" placeholder="Dán tên truyện tiếng Trung..." /></label>
-      <div class="new-translation-preview"><span>Tên tiếng Việt tự dịch</span><strong id="new-title-vi">—</strong></div>
-      <label>Mô tả tiếng Trung<textarea id="new-desc" rows="4" maxlength="2000" placeholder="Dán mô tả truyện tiếng Trung..."></textarea></label>
-      <div class="new-translation-preview new-translation-preview--desc"><span>Mô tả tiếng Việt tự dịch</span><p id="new-desc-vi">—</p></div>
-      <label>Nhóm<select id="new-group"></select></label>
+      <p class="new-box__intro">Dán thông tin tiếng Trung — QuickTranslator sẽ tạo bản tiếng Việt xem trước.</p>
+      <label class="new-field"><span>01 / Tên truyện <small>必填 · Bắt buộc</small></span><input id="new-title" maxlength="240" autocomplete="off" placeholder="Dán tên truyện tiếng Trung..." /></label>
+      <div class="new-translation-preview"><span>✦ TÊN TIẾNG VIỆT</span><strong id="new-title-vi">Bản dịch sẽ hiển thị tại đây</strong></div>
+      <label class="new-field"><span>02 / Mô tả truyện <small>選填 · Không bắt buộc</small></span><textarea id="new-desc" rows="5" maxlength="2000" placeholder="Dán phần giới thiệu / mô tả tiếng Trung..."></textarea></label>
+      <div class="new-translation-preview new-translation-preview--desc"><span>✦ MÔ TẢ TIẾNG VIỆT</span><p id="new-desc-vi">Bản dịch mô tả sẽ hiển thị tại đây</p></div>
+      <label class="new-field"><span>03 / Bộ sưu tập</span><select id="new-group"></select></label>
       <div id="new-msg" class="new-msg" role="alert"></div>
-      <div class="modal-btns"><button type="submit" class="btn btn-primary">Tạo truyện</button><button type="button" id="new-cancel" class="btn btn-ghost">Huỷ</button></div>
+      <div class="modal-btns"><button type="submit" class="btn btn-primary">＋ Tạo truyện</button><button type="button" id="new-cancel" class="btn btn-ghost">Huỷ</button></div>
     </form>
   </div>
 
