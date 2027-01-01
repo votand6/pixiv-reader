@@ -1,6 +1,6 @@
 // Đồng bộ truyện và ảnh từ repo private về điện thoại. Nạp sau app.js.
 (() => {
-  const REPO = 'votand6/truyen-cua-toi', TOKEN_KEY = 'sync_token', USED_KEY = 'sync_used';
+  const REPO = 'votand6/pixiv-reader', TOKEN_KEY = 'sync_token', USED_KEY = 'sync_used';
   const dbReady = new Promise((resolve, reject) => {
     const req = indexedDB.open('PixivReaderSync', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('files');
@@ -65,16 +65,17 @@
     const encoded=path.split('/').map(encodeURIComponent).join('/');
     const res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+encoded,{headers:{Authorization:'Bearer '+token,Accept:accept},cache:'no-store'});
     if(res.status===401){localStorage.removeItem(TOKEN_KEY);throw new Error('Token sai hoặc hết hạn, bấm lại để nhập token mới');}
-    if(!res.ok)throw new Error('GitHub HTTP '+res.status+' tại '+(path||'/')+' (kiểm tra quyền token)');
+    if(!res.ok){let detail='';try{detail=(await res.clone().json()).message||'';}catch(_){}throw new Error('GitHub HTTP '+res.status+' tại '+(path||'/')+(detail?': '+detail:'')+' (kiểm tra token và quyền Contents: Read-only)');}
     return res;
   }
   async function walk(path,token){
     const list=await (await api(path,token)).json();
-    if(!Array.isArray(list))throw new Error('GitHub không trả về danh sách file tại '+path);
+    if(!Array.isArray(list))throw new Error('GitHub không trả về danh sách file tại '+(path||'thư mục gốc'));
     const out=[];
     for(const item of list){
-      if(item.type==='dir')out.push(...await walk(item.path,token));
-      else if(item.type==='file'&&(item.path.startsWith('truyen/')||item.path.startsWith('image/')))out.push(item);
+      if(path==='' && item.type==='dir' && (item.name==='truyen'||item.name==='image')) out.push(...await walk(item.path,token));
+      else if(path!=='' && item.type==='file') out.push(item);
+      else if(path!=='' && item.type==='dir') out.push(...await walk(item.path,token));
     }
     return out;
   }
