@@ -1197,6 +1197,14 @@ function storyItemHtml(s, draggable) {
 
 function renderSidebar() {
   const m = state.meta, all = orderedStories(), sg = m.storyGroup;
+  let translatedGroupNames = false;
+  for (const group of m.groups) {
+    if (!group.nameVi && group.name) {
+      const translated = translateGroupName(group.name);
+      if (translated) { group.nameVi = translated; translatedGroupNames = true; }
+    }
+  }
+  if (translatedGroupNames) saveMeta();
   if (!all.length && !m.groups.length) {
     storyList.innerHTML = saveDirHandle
       ? '<div class="story-list__empty">Thư mục trống, chưa có truyện nào</div>'
