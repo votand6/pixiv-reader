@@ -42,7 +42,7 @@
       const chapters = book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
       body.innerHTML = `<section class="lib__detail">
         <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ NGHE TRUYỆN</span></button>
-        <div class="lib__detail-info"><span class="lib__kicker">${book.group?'COLLECTION':'STORY'}</span><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
+        <div class="lib__detail-info"><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
       </section>
       <section class="lib__description"><span class="lib__chapter-head">GIỚI THIỆU</span><p>${escapeHtml(descOf(book))}</p></section>
       ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
