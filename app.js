@@ -1209,7 +1209,7 @@ function renderSidebar() {
         <div class="group">
           <div class="group__head" data-gid="${g.id}">
             <span class="group__caret">${g.collapsed ? '▸' : '▾'}</span>
-            <span class="group__name" title="Nhấp đúp để đổi tên">${escapeHtml(g.name)}</span>
+            <span class="group__name" title="Nhấp đúp để đổi tên"><span class="group__name-original">${escapeHtml(g.name)}</span>${g.nameVi ? `<small class="group__name-vi">${escapeHtml(g.nameVi)}</small>` : ''} </span>
             <span class="group__count">${items.length}</span>
             <button class="group__del" data-gdel="${g.id}" title="Xoá nhóm">✕</button>
           </div>
@@ -1245,10 +1245,26 @@ function moveStep(id, dir) {
   placeStory(id, sib[j], dir < 0 ? 'before' : 'after', g);
 }
 
+function translateGroupName(name) {
+  try {
+    const translated = translateWithQuickTranslator(name).trim();
+    return translated && translated !== name.trim() ? translated : '';
+  } catch (err) {
+    console.warn('Không thể dịch tên nhóm:', err);
+    return '';
+  }
+}
+
 function newGroup() {
-  const name = prompt('Tên nhóm mới:');
+  const name = prompt('Tên nhóm mới (có thể nhập tiếng Trung):');
   if (!name || !name.trim()) return;
-  state.meta.groups.push({ id: 'g' + Date.now().toString(36), name: name.trim().slice(0, 40), collapsed: false });
+  const cleanName = name.trim().slice(0, 40);
+  state.meta.groups.push({
+    id: 'g' + Date.now().toString(36),
+    name: cleanName,
+    nameVi: translateGroupName(cleanName),
+    collapsed: false
+  });
   saveMeta(); renderSidebar();
 }
 
@@ -1258,6 +1274,7 @@ function renameGroup(gid) {
   const name = prompt('Đổi tên nhóm:', g.name);
   if (!name || !name.trim()) return;
   g.name = name.trim().slice(0, 40);
+  g.nameVi = translateGroupName(g.name);
   saveMeta(); renderSidebar();
 }
 
