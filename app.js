@@ -1294,8 +1294,10 @@ function bindLibrary() {
 }
 
 function playNextStory() {
-  if (!state.meta.autoNext) return false;
-  const q = flatQueue(), i = q.findIndex(s => s.id === state.currentId);
+  const listenIds = window.__libraryListenGroupIds;
+  if (!state.meta.autoNext && !Array.isArray(listenIds)) return false;
+  const q = Array.isArray(listenIds) ? listenIds.map(id => state.stories.find(s => s.id === id)).filter(Boolean) : flatQueue();
+  const i = q.findIndex(s => s.id === state.currentId);
   const next = i < 0 ? null : q.slice(i + 1).find(s => s.translated);
   if (!next) return false;
   loadStory(next.id, { silent: true });
