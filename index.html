@@ -76,7 +76,6 @@
         <div class="topbar__left">
           <input id="story-title-input" class="story-title-edit" type="text" placeholder="Tên truyện…"
             maxlength="120" />
-          <input id="story-author-input" class="story-author-edit" type="text" placeholder="Tác giả…" maxlength="60" />
         </div>
         <div class="topbar__actions">
           <button id="btn-mobile-view" class="btn btn-ghost" type="button" aria-pressed="false">✎ Raw</button>
@@ -318,8 +317,10 @@
   <div id="new-modal" class="modal-overlay hidden">
     <form id="new-form" class="modal-box new-box">
       <h3>Tạo truyện mới</h3>
-      <label>Tên truyện (bắt buộc)<input id="new-title" maxlength="120" autocomplete="off" /></label>
-      <label>Tác giả<input id="new-author" maxlength="60" autocomplete="off" /></label>
+      <label>Tên truyện tiếng Trung<input id="new-title" maxlength="240" autocomplete="off" placeholder="Dán tên truyện tiếng Trung..." /></label>
+      <div class="new-translation-preview"><span>Tên tiếng Việt tự dịch</span><strong id="new-title-vi">—</strong></div>
+      <label>Mô tả tiếng Trung<textarea id="new-desc" rows="4" maxlength="2000" placeholder="Dán mô tả truyện tiếng Trung..."></textarea></label>
+      <div class="new-translation-preview new-translation-preview--desc"><span>Mô tả tiếng Việt tự dịch</span><p id="new-desc-vi">—</p></div>
       <label>Nhóm<select id="new-group"></select></label>
       <div id="new-msg" class="new-msg" role="alert"></div>
       <div class="modal-btns"><button type="submit" class="btn btn-primary">Tạo truyện</button><button type="button" id="new-cancel" class="btn btn-ghost">Huỷ</button></div>
