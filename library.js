@@ -25,7 +25,9 @@
     const groups = state.meta.groups.map(g => ({ key:g.id, title:g.name, data:g, group:true, items:all.filter(s => sg[s.id] === g.id) })).filter(b => b.items.length);
     return [...groups, ...all.filter(s => !sg[s.id]).map(s => ({ key:s.id, title:s.title, data:s, items:[s] }))];
   };
-  const descOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
+  const rawDescOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
+  const hasChinese = value => /[\u3400-\u9fff]/.test(value || '');
+  const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) && typeof window.translateWithQuickTranslator === 'function' ? window.translateWithQuickTranslator(rawDescOf(b)) : rawDescOf(b));
   const safeCover = value => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(value || '') || /^image\/[a-zA-Z0-9_.-]+$/.test(value || '');
   const cover = b => safeCover(b.data.cover)
     ? `<img ${b.data.cover.startsWith('data:') ? `src="${b.data.cover}"` : `data-local-cover="${escapeHtml(b.data.cover)}"`} alt="">`
@@ -56,7 +58,7 @@
         <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ NGHE TRUYỆN</span></button>
         <div class="lib__detail-info"><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
       </section>
-      <section class="lib__description"><div class="lib__description-head"><span class="lib__chapter-head">GIỚI THIỆU</span><button type="button" class="btn btn-ghost lib__edit-desc" data-edit-desc>✏️ Sửa mô tả</button></div><p data-desc-text>${escapeHtml(descOf(book))}</p><div class="lib__desc-editor hidden"><textarea data-desc-input maxlength="5000" aria-label="Mô tả truyện">${escapeHtml(book.data.desc || '')}</textarea><div class="lib__desc-actions"><button type="button" class="btn btn-ghost" data-desc-cancel>Hủy</button><button type="button" class="btn btn-primary" data-desc-save>Lưu mô tả</button></div></div></section>
+      <section class="lib__description"><div class="lib__description-head"><span class="lib__chapter-head">GIỚI THIỆU</span><button type="button" class="btn btn-ghost lib__edit-desc" data-edit-desc>✏️ Sửa mô tả</button></div><p data-desc-text>${escapeHtml(descOf(book))}</p><div class="lib__desc-editor hidden"><textarea data-desc-input maxlength="5000" aria-label="Mô tả truyện">${escapeHtml(book.data.descVi || descOf(book))}</textarea><div class="lib__desc-actions"><button type="button" class="btn btn-ghost" data-desc-cancel>Hủy</button><button type="button" class="btn btn-primary" data-desc-save>Lưu mô tả</button></div></div></section>
       ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
       hydrateCoverImages(body);
       return;
@@ -88,7 +90,7 @@
     const editDesc=e.target.closest('[data-edit-desc]');
     if(editDesc){const section=editDesc.closest('.lib__description');section.querySelector('[data-desc-text]').classList.add('hidden');section.querySelector('.lib__desc-editor').classList.remove('hidden');section.querySelector('[data-desc-input]').focus();return;}
     if(e.target.closest('[data-desc-cancel]')){render();return;}
-    if(e.target.closest('[data-desc-save]')){const m=route(),book=m?.[1]&&books().find(x=>x.key===decodeURIComponent(m[1]));if(!book)return;const section=e.target.closest('.lib__description');const value=section.querySelector('[data-desc-input]').value.trim();try{book.data.desc=value;if(book.group)saveMeta();else await writeJsonToFolder(book.data.id+'.json',book.data);render();showToast('Đã lưu mô tả truyện.','success');}catch(err){showToast('Không lưu được mô tả: '+err.message,'error');}return;}
+    if(e.target.closest('[data-desc-save]')){const m=route(),book=m?.[1]&&books().find(x=>x.key===decodeURIComponent(m[1]));if(!book)return;const section=e.target.closest('.lib__description');const value=section.querySelector('[data-desc-input]').value.trim();try{book.data.descVi=value;if(book.group)saveMeta();else await writeJsonToFolder(book.data.id+'.json',book.data);render();showToast('Đã lưu mô tả truyện.','success');}catch(err){showToast('Không lưu được mô tả: '+err.message,'error');}return;}
     const chapter=e.target.closest('[data-story]'); if(chapter) return startListen(chapter.dataset.story);
     if(e.target.closest('[data-listen-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
