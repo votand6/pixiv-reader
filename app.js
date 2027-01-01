@@ -34,6 +34,8 @@ const qtEngine = {
 };
 
 let saveDirHandle = null;
+// Safe speech API bridge for mobile browsers where the global may be absent.
+const speechSynthesis = window.speechSynthesis || { getVoices: () => [], cancel: () => {}, speak: () => {}, speaking: false };
 // Expose an explicit bridge for scripts loaded later (mobile sync).
 Object.defineProperty(window, 'saveDirHandle', {
   configurable: true,
@@ -968,7 +970,14 @@ function speakCurrentTTSChunk() {
   clearTimeout(state.ttsStartGuard);
   speechSynthesis.cancel();
   const voice = getSelectedVoice();
-  const utterance = new SpeechSynthesisUtterance(state.ttsChunks[state.ttsChunkIndex]);
+  if (typeof window.SpeechSynthesisUtterance !== 'function') {
+    state.ttsPlaying = false;
+    state.ttsStatus = 'error';
+    playIcon.textContent = '▶';
+    showToast('Trình duyệt này chưa hỗ trợ giọng đọc. Hãy mở bằng Chrome mới nhất.', 'error');
+    return;
+  }
+  const utterance = new window.SpeechSynthesisUtterance(state.ttsChunks[state.ttsChunkIndex]);
   if (voice) utterance.voice = voice;
   utterance.rate = Number(speedRange.value);
   utterance.volume = Number(volRange.value);
@@ -1924,7 +1933,7 @@ document.addEventListener('click', e => {
 setInterval(updateUI, 500);
 
 // ── START ─────────────────────────────────────────────
-init();
+window.pixivAppReady = init();
 
 // ── MOBILE VIEW SWITCH ──────────────────────────────
 const mobileViewButton = $('btn-mobile-view');
