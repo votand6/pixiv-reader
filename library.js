@@ -26,7 +26,7 @@
     return [...groups, ...all.filter(s => !sg[s.id]).map(s => ({ key:s.id, title:s.title, data:s, items:[s] }))];
   };
   const descOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
-  const safeCover = value => /^data:image\\/(?:png|jpeg|webp|gif);base64,[\\w+/=]+$/.test(value || '') || /^image\\/[a-zA-Z0-9_.-]+$/.test(value || '');
+  const safeCover = value => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(value || '') || /^image\/[a-zA-Z0-9_.-]+$/.test(value || '');
   const cover = b => safeCover(b.data.cover)
     ? `<img ${b.data.cover.startsWith('data:') ? `src="${b.data.cover}"` : `data-local-cover="${escapeHtml(b.data.cover)}"`} alt="">`
     : `<span style="--h:${[...b.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360}">${escapeHtml(b.title)}</span>`;
