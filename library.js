@@ -58,6 +58,7 @@
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return read(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
+  window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=story.title; };
   function startListen(id) {
     const group=books().find(b=>b.items.some(x=>x.id===id));
     listenGroupIds=group?.items.map(x=>x.id)||[id];
