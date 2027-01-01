@@ -1,6 +1,6 @@
 // Đồng bộ truyện và ảnh từ repo private về điện thoại. Nạp sau app.js.
 (() => {
-  const REPO = 'votand6/pixiv-reader', TOKEN_KEY = 'sync_token', USED_KEY = 'sync_used';
+  const REPO = 'votand6/truyen-cua-toi', TOKEN_KEY = 'sync_token', USED_KEY = 'sync_used';
   const dbReady = new Promise((resolve, reject) => {
     const req = indexedDB.open('PixivReaderSync', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('files');
