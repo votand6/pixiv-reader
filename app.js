@@ -1240,7 +1240,7 @@ function storyItemHtml(s, draggable) {
     <div class="story-item ${s.id === state.currentId ? 'active' : ''}" data-id="${id}" draggable="${draggable}">
       <span class="story-item__grip" title="Kéo để di chuyển">⋮⋮</span>
       <div class="story-item__info">
-        <div class="story-item__title">${escapeHtml(s.title)}</div>
+        <div class="story-item__title">${escapeHtml(storyTitleVi(s))}</div>
         <div class="story-item__meta">${formatDate(s.date)}</div>
       </div>
       <div class="story-item__tools">
