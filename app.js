@@ -133,7 +133,11 @@ function bindEvents() {
   $('btn-tts-next').addEventListener('click', () => moveTTSPara(1));
 
   btnTranslate.addEventListener('click', handleTranslate);
-  sourceContent.addEventListener('input', onSourceInput);
+  sourceContent.addEventListener('input', () => {
+    onSourceInput();
+    markDirty();
+  });
+  storyTitleInput.addEventListener('input', markDirty);
 
   // QuickTranslator Dictionary Modal Events
   $('btn-qt-dict').addEventListener('click', () => {
