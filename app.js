@@ -1316,10 +1316,12 @@ function newGroup() {
   const name = prompt('Tên nhóm mới (có thể nhập tiếng Trung):');
   if (!name || !name.trim()) return;
   const cleanName = name.trim().slice(0, 40);
+  const description = prompt('Mô tả nhóm (có thể để trống):', '') || '';
   state.meta.groups.push({
     id: 'g' + Date.now().toString(36),
     name: cleanName,
     nameVi: translateGroupName(cleanName),
+    descVi: description.trim().slice(0, 5000),
     collapsed: false
   });
   saveMeta(); renderSidebar();
