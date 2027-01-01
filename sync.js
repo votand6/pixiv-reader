@@ -82,7 +82,11 @@
   async function sync(){
     let token=localStorage.getItem(TOKEN_KEY);
     if(!token){token=(prompt('Dán token GitHub (chỉ quyền đọc repo truyện):')||'').trim();if(!token)return;}
-    const remote=await walk('',token);localStorage.setItem(TOKEN_KEY,token);let changed=0;
+    const remote=await walk('',token);
+    const storyFiles=remote.filter(file=>file.path.startsWith('truyen/') && /\\.json$/i.test(file.path));
+    const imageFiles=remote.filter(file=>file.path.startsWith('image/'));
+    if(!storyFiles.length) throw new Error('Đã kết nối GitHub nhưng không tìm thấy file JSON trong thư mục truyen/. Kiểm tra nhánh main và cấu trúc thư mục.');
+    localStorage.setItem(TOKEN_KEY,token);let changed=0;
     for(const file of remote){
       const old=await get(file.path);if(old&&old.sha===file.sha)continue;
       if(file.path.startsWith('image/')){
@@ -100,7 +104,7 @@
     const keep=new Set(remote.map(f=>f.path));
     for(const name of await names()){const rec=await get(name);if(rec?.sha&&!keep.has(name))await del(name);}
     localStorage.setItem(USED_KEY,'1');stopTTS();resetEditor();await openPhoneFolder();
-    showToast('Đã đồng bộ '+changed+' file truyện và ảnh.','success');
+    showToast('Đã tìm thấy '+storyFiles.length+' file truyện và '+imageFiles.length+' ảnh; cập nhật '+changed+' file.','success');
   }
   const noPicker= !('showDirectoryPicker' in window);
   if(!noPicker&&!matchMedia('(max-width: 768px)').matches)return;
