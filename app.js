@@ -51,7 +51,6 @@ const translatedEdit = $('translated-edit');
 const transCharCount = $('trans-char-count');
 const transReadTime = $('trans-read-time');
 const storyTitleInput = $('story-title-input');
-const storyAuthorInput = $('story-author-input');
 const btnOpenFolder = $('btn-open-folder');
 
 // TTS
@@ -1075,7 +1074,6 @@ async function saveCurrentStory({ silent = false } = {}) {
   }
 
   const title = storyTitleInput.value.trim() || 'Truyện chưa đặt tên';
-  const author = storyAuthorInput.value.trim();
   const source = sourceContent.value;
   const translated = getTranslatedText();
 
@@ -1085,11 +1083,11 @@ async function saveCurrentStory({ silent = false } = {}) {
   let id = state.currentId, story;
   const idx = id ? state.stories.findIndex(s => s.id === id) : -1;
   if (idx !== -1) {
-    story = { ...state.stories[idx], title, author, source, translated, date };
+    story = { ...state.stories[idx], title, source, translated, date };
     state.stories[idx] = story;
   } else {
     if (!id) { id = Date.now().toString(); state.currentId = id; }
-    story = { id, title, author, source, translated, date };
+    story = { id, title, source, translated, date };
     state.stories.unshift(story);
     state.meta.order.unshift(id);
     saveMeta();
@@ -1129,7 +1127,7 @@ function storyItemHtml(s, draggable) {
       <span class="story-item__grip" title="Kéo để di chuyển">⋮⋮</span>
       <div class="story-item__info">
         <div class="story-item__title">${escapeHtml(s.title)}</div>
-        <div class="story-item__meta">${s.author ? escapeHtml(s.author) + ' · ' : ''}${formatDate(s.date)}</div>
+        <div class="story-item__meta">${formatDate(s.date)}</div>
       </div>
       <div class="story-item__tools">
         <button data-act="up" title="Lên">▲</button>
@@ -1150,7 +1148,7 @@ function renderSidebar() {
   const q = state.query.trim().toLowerCase();
   let html = '';
   if (q) {
-    const hits = flatQueue().filter(s => (s.title + ' ' + (s.author || '')).toLowerCase().includes(q));
+    const hits = flatQueue().filter(s => s.title.toLowerCase().includes(q));
     html = hits.length ? hits.map(s => storyItemHtml(s, false)).join('') : '<div class="story-list__empty">Không tìm thấy</div>';
   } else {
     for (const g of m.groups) {
@@ -1292,7 +1290,7 @@ function bindLibrary() {
     } else if (head) placeStory(id, null, null, head.dataset.gid);
   });
 
-  [storyTitleInput, storyAuthorInput, sourceContent, translatedEdit].forEach(el => el.addEventListener('input', markDirty));
+  [storyTitleInput, sourceContent, translatedEdit].forEach(el => el.addEventListener('input', markDirty));
 }
 
 function playNextStory() {
@@ -1314,7 +1312,6 @@ function loadStory(id, { silent = false } = {}) {
   state.dirty = false;
 
   storyTitleInput.value = story.title;
-  storyAuthorInput.value = story.author || '';
   sourceContent.value = story.source || '';
   onSourceInput();
 
@@ -1341,7 +1338,6 @@ function resetEditor() {
   state.ttsParas = [];
   stopTTS();
   storyTitleInput.value = '';
-  storyAuthorInput.value = '';
   sourceContent.value = '';
   onSourceInput();
   translatedDisplay.innerHTML = `
@@ -1399,7 +1395,6 @@ function closeModal() {
 // ── DOWNLOAD ──────────────────────────────────────────
 function downloadFile(type) {
   const title = storyTitleInput.value.trim() || 'truyen-pixiv';
-  const author = storyAuthorInput.value.trim();
   const source = sourceContent.value;
   const translated = state.ttsParas.join('\n\n');
 
@@ -1410,7 +1405,6 @@ function downloadFile(type) {
   if (type === 'txt') {
     content = [
       `=== ${title} ===`,
-      author ? `Tác giả: ${author}` : '',
       `Ngày lưu: ${new Date().toLocaleDateString('vi-VN')}`,
       '',
       '── BẢN DỊCH TIẾNG VIỆT ──',
@@ -1424,7 +1418,7 @@ function downloadFile(type) {
     mime = 'text/plain;charset=utf-8';
     ext = 'txt';
   } else {
-    content = JSON.stringify({ title, author, source, translated, exported: new Date().toISOString() }, null, 2);
+    content = JSON.stringify({ title, source, translated, exported: new Date().toISOString() }, null, 2);
     mime = 'application/json';
     ext = 'json';
   }
@@ -1501,7 +1495,7 @@ async function handleImportFile(e) {
     for (const item of list) {
       item.id = String(item.id || '').replace(/[^\w-]/g, '') || (Date.now().toString() + '_' + Math.random().toString(36).slice(2, 7));
       item.date = item.date || new Date().toISOString();
-      const idx = state.stories.findIndex(s => s.id === item.id || (s.title === item.title && s.author === item.author));
+      const idx = state.stories.findIndex(s => s.id === item.id || s.title === item.title);
       if (idx !== -1) {
         if (isArray) continue;
         item.id = state.stories[idx].id;
@@ -1525,10 +1519,28 @@ async function handleImportFile(e) {
   e.target.value = '';
 }
 
+// ── DỊCH TÊN VÀ MÔ TẢ TRUYỆN MỚI ──────────────────────
+function translateStoryMetadata(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const index = getQtLookupIndex();
+  return text.split(/\r?\n/).map(line => line.trim()
+    ? translateSingleLineQT(line, 'vietphrase_1', false, index)
+    : '').join('\n').trim();
+}
+
+function updateNewStoryPreviews() {
+  const title = $('new-title').value.trim();
+  const desc = $('new-desc').value.trim();
+  $('new-title-vi').textContent = title ? (translateStoryMetadata(title) || title) : '—';
+  $('new-desc-vi').textContent = desc ? (translateStoryMetadata(desc) || desc) : '—';
+}
+
 // ── TRUYỆN MỚI: đặt tên trước ─────────────────────────
 function openNewModal() {
-  $('new-title').value = state.currentId ? '' : storyTitleInput.value;
-  $('new-author').value = state.currentId ? '' : storyAuthorInput.value;
+  $('new-title').value = '';
+  $('new-desc').value = '';
+  updateNewStoryPreviews();
   $('new-group').innerHTML = '<option value="">Chưa phân nhóm</option>' +
     state.meta.groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
   $('new-msg').textContent = saveDirHandle ? '' : 'Chưa chọn thư mục save, truyện sẽ mất khi tải lại trang.';
@@ -1538,19 +1550,19 @@ function openNewModal() {
 
 async function createStory(e) {
   e.preventDefault();
-  const title = $('new-title').value.trim();
-  if (!title) { $('new-msg').textContent = 'Hãy nhập tên truyện.'; $('new-title').focus(); return; }
+  const originalTitle = $('new-title').value.trim();
+  const title = translateStoryMetadata(originalTitle).trim() || originalTitle;
+  const originalDesc = $('new-desc').value.trim();
+  const desc = translateStoryMetadata(originalDesc).trim();
+  if (!originalTitle) { $('new-msg').textContent = 'Hãy dán tên truyện tiếng Trung.'; $('new-title').focus(); return; }
   if (state.stories.some(s => s.title.toLowerCase() === title.toLowerCase())) {
-    const info = splitTitle(title);
-    const max = Math.max(1, ...state.stories.map(s => splitTitle(s.title)).filter(x => x.key === info.key).map(x => x.num));
-    $('new-title').value = `${info.base} - Chương ${max + 1}`;
-    $('new-msg').textContent = 'Tên đã có. Mình gợi ý chương tiếp theo, bấm "Tạo truyện" lần nữa để đồng ý.';
+    $('new-msg').textContent = 'Tên truyện đã tồn tại sau khi dịch. Hãy kiểm tra tên tiếng Việt rồi thử lại.';
     return;
   }
   // Giữ văn bản đã dán khi chưa có truyện nào đang mở
   const keep = state.currentId ? '' : sourceContent.value;
   resetEditor();
-  const story = { id: Date.now().toString(), title, author: $('new-author').value.trim(), source: keep, translated: '', date: new Date().toISOString() };
+  const story = { id: Date.now().toString(), title, titleOriginal: originalTitle, desc, source: keep, translated: '', date: new Date().toISOString() };
   if (!saveDirHandle) story.draft = true;
   state.stories.unshift(story);
   state.meta.order.unshift(story.id);
@@ -1803,6 +1815,8 @@ function updateUI() {
 }
 
 $('new-form').addEventListener('submit', createStory);
+$('new-title').addEventListener('input', updateNewStoryPreviews);
+$('new-desc').addEventListener('input', updateNewStoryPreviews);
 $('new-cancel').addEventListener('click', () => $('new-modal').classList.add('hidden'));
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); handleTranslate(); }
