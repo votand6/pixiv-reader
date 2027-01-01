@@ -17,6 +17,46 @@
   const lq = s => listenPage.querySelector(s), playerHost = lq('[data-player-host]');
   const ttsBar = document.getElementById('tts-bar'), ttsHome = ttsBar.parentNode;
   let listenGroupIds = [];
+  // Chỉ đăng ký Media Session trong phòng nghe; các trang khác không chiếm điều khiển media.
+  const mediaSession = 'mediaSession' in navigator ? navigator.mediaSession : null;
+  function setListenMediaState(state) {
+    if (!mediaSession || !document.body.classList.contains('library-listen-mode')) return;
+    try { mediaSession.playbackState = state; } catch (_) {}
+  }
+  function clearListenMediaSession() {
+    if (!mediaSession) return;
+    try {
+      mediaSession.playbackState = 'none';
+      mediaSession.metadata = null;
+      ['play','pause','stop','previoustrack','nexttrack','seekbackward','seekforward'].forEach(action => {
+        try { mediaSession.setActionHandler(action, null); } catch (_) {}
+      });
+    } catch (_) {}
+  }
+  function setupListenMediaSession(story, group) {
+    if (!mediaSession) return;
+    try {
+      mediaSession.metadata = new MediaMetadata({
+        title: titleVi(story),
+        artist: group?.title || 'Thư viện truyện',
+        album: 'Đang nghe truyện'
+      });
+      mediaSession.setActionHandler('play', () => {
+        if (!state.ttsPlaying) toggleTTSPlayPause();
+        setListenMediaState('playing');
+      });
+      mediaSession.setActionHandler('pause', () => {
+        if (state.ttsPlaying) toggleTTSPlayPause();
+        setListenMediaState('paused');
+      });
+      mediaSession.setActionHandler('stop', () => { stopTTS(); setListenMediaState('paused'); });
+      mediaSession.setActionHandler('previoustrack', () => moveTTSPara(-1));
+      mediaSession.setActionHandler('nexttrack', () => moveTTSPara(1));
+      mediaSession.setActionHandler('seekbackward', () => moveTTSPara(-1));
+      mediaSession.setActionHandler('seekforward', () => moveTTSPara(1));
+      setListenMediaState('playing');
+    } catch (err) { console.warn('Media Session không khả dụng:', err); }
+  }
   const open = el('<button type="button" class="btn btn-ghost btn-full mt-8">🖼️ Trang thư viện</button>');
   document.querySelector('.sidebar__sep').before(open);
 
@@ -102,7 +142,7 @@
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
-  window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=titleVi(story); };
+  window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=titleVi(story); if (document.body.classList.contains('library-listen-mode') && mediaSession) { try { mediaSession.metadata = new MediaMetadata({ title: titleVi(story), artist: 'Đang nghe truyện', album: 'Thư viện truyện' }); } catch (_) {} } };
   function startListen(id) {
     const group=books().find(b=>b.items.some(x=>x.id===id));
     const orderedItems = group ? (typeof sortChapterStories === 'function' ? sortChapterStories(group.items) : group.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}))) : [state.stories.find(x=>x.id===id)].filter(Boolean);
@@ -116,10 +156,11 @@
     hydrateCoverImages(listenPage);
     page.classList.add('hidden'); listenPage.classList.remove('hidden');
     playerHost.append(ttsBar); document.body.classList.add('library-listen-mode');
+    setupListenMediaSession(story, group);
     startTTSFromTranslation();
   }
   function closeListen() {
-    stopTTS(); ttsHome.append(ttsBar); document.body.classList.remove('library-listen-mode');
+    stopTTS(); clearListenMediaSession(); ttsHome.append(ttsBar); document.body.classList.remove('library-listen-mode');
     window.__libraryListenGroupIds=null; listenPage.classList.add('hidden'); location.hash='thu-vien';
   }
   lq('[data-listen-back]').addEventListener('click',closeListen);
