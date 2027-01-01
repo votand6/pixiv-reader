@@ -6,8 +6,17 @@
     <header class="lib__head"><button type="button" class="btn btn-ghost" data-back>‹ Quay lại</button><div class="lib__heading"><span>YOUR COLLECTION</span><h2></h2></div>
       <input type="search" class="lib__search" placeholder="⌕  Tìm truyện…"></header>
     <div class="lib__body"></div></section>`);
-  document.body.append(page);
+  const listenPage = el(`<section class="lib-listen hidden">
+    <header class="lib-listen__head"><button type="button" class="btn btn-ghost" data-listen-back>‹ Thư viện</button><div><span>LISTENING ROOM</span><h2 data-listen-title>Đang nghe</h2></div><button type="button" class="btn btn-ghost" data-listen-next>Chương tiếp →</button></header>
+    <div class="lib-listen__hero"><div class="lib-listen__art" data-listen-art>♫</div><div class="lib-listen__meta"><span>NOW PLAYING</span><h3 data-listen-story></h3><p>Chế độ nghe truyện · Tự chuyển chương</p></div></div>
+    <div class="lib-listen__player" data-player-host></div>
+    <div class="lib-listen__foot">Chế độ nghe chỉ hiển thị trình phát, không hiển thị văn bản tiếng Trung.</div>
+  </section>`);
+  document.body.append(page, listenPage);
   const q = s => page.querySelector(s), search = q('.lib__search'), body = q('.lib__body');
+  const lq = s => listenPage.querySelector(s), playerHost = lq('[data-player-host]');
+  const ttsBar = document.getElementById('tts-bar'), ttsHome = ttsBar.parentNode;
+  let listenGroupIds = [];
   const open = el('<button type="button" class="btn btn-ghost btn-full mt-8">🖼️ Trang thư viện</button>');
   document.querySelector('.sidebar__sep').before(open);
 
@@ -30,11 +39,13 @@
     q('h2').textContent=book ? book.title : 'Thư viện';
     search.classList.toggle('hidden',!!book);
     if(book) {
+      const chapters = book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
       body.innerHTML = `<section class="lib__detail">
-        <div class="lib__detail-cover" data-cover-drop tabindex="0">${cover(book)}<div class="lib__cover-hint"><b>＋ Thay ảnh bìa</b><span>Copy ảnh rồi Ctrl + V tại đây, hoặc chọn tệp</span><label class="lib__file-label">Chọn ảnh<input type="file" accept="image/*" data-cover-file></label></div></div>
-        <div class="lib__detail-info"><span class="lib__kicker">${book.group?'COLLECTION':'STORY'}</span><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(descOf(book))}</p><small>${book.group?book.items.length+' chương':'Truyện lẻ'}</small></div>
+        <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ ĐỌC TRUYỆN</span></button>
+        <div class="lib__detail-info"><span class="lib__kicker">${book.group?'COLLECTION':'STORY'}</span><h3>${escapeHtml(book.title)}</h3></div>
       </section>
-      ${book.group ? '<div class="lib__chapter-head">DANH SÁCH CHƯƠNG</div><div class="lib__chapters">'+book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true})).map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
+      <section class="lib__description"><span class="lib__chapter-head">GIỚI THIỆU</span><p>${escapeHtml(descOf(book))}</p></section>
+      ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
       return;
     }
     const term=search.value.trim().toLowerCase(), hits=list.filter(b=>b.title.toLowerCase().includes(term));
@@ -43,32 +54,32 @@
   const read=id=>{history.pushState(null,'',location.pathname+location.search);render();loadStory(id);};
   body.addEventListener('click',e=>{
     const chapter=e.target.closest('[data-story]'); if(chapter) return read(chapter.dataset.story);
+    if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return read(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
-  async function shrink(file) {
-    if(!file || !file.type.startsWith('image/')) throw new Error('Hãy chọn một tệp ảnh hợp lệ.');
-    const img=await createImageBitmap(file), w=Math.min(520,img.width), c=document.createElement('canvas');
-    c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',0.84);
+  function startListen(id) {
+    const group=books().find(b=>b.items.some(x=>x.id===id));
+    listenGroupIds=group?.items.map(x=>x.id)||[id];
+    window.__libraryListenGroupIds=listenGroupIds;
+    const story=state.stories.find(x=>x.id===id); if(!story?.translated){showToast('Chương này chưa có bản dịch để nghe.','error');return;}
+    loadStory(id,{silent:true});
+    lq('[data-listen-title]').textContent=group?.title||story.title;
+    lq('[data-listen-story]').textContent=story.title;
+    lq('[data-listen-art]').innerHTML=cover(group||{title:story.title,data:story});
+    page.classList.add('hidden'); listenPage.classList.remove('hidden');
+    playerHost.append(ttsBar); document.body.classList.add('library-listen-mode');
+    startTTSFromTranslation();
   }
-  async function saveCover(file) {
-    const m=route(), list=books(), b=m && m[1] && list.find(x=>x.key===decodeURIComponent(m[1]));
-    if(!b || !file) return;
-    try {
-      const image=await shrink(file), target=(b.group?state.meta.groups:state.stories).find(x=>x.id===b.key)||b.data;
-      target.cover=image;
-      if(!saveDirHandle) throw new Error('Chưa chọn thư mục save — ảnh chưa được lưu ra máy.');
-      if(b.group) await saveMeta(); else await writeJsonToFolder(`${target.id}.json`,target);
-      showToast('Đã cập nhật ảnh bìa','success'); render();
-    } catch(err) { showToast('Không thể cập nhật ảnh: '+err.message,'error'); }
+  function closeListen() {
+    stopTTS(); ttsHome.append(ttsBar); document.body.classList.remove('library-listen-mode');
+    window.__libraryListenGroupIds=null; listenPage.classList.add('hidden'); location.hash='thu-vien';
   }
-  body.addEventListener('change',e=>{if(e.target.matches('[data-cover-file]')) saveCover(e.target.files[0]);});
-  body.addEventListener('paste',e=>{
-    if(!route()?.[1]) return;
-    const item=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));
-    if(item){e.preventDefault();saveCover(item.getAsFile());}
+  lq('[data-listen-back]').addEventListener('click',closeListen);
+  lq('[data-listen-next]').addEventListener('click',()=>{
+    const i=listenGroupIds.indexOf(state.currentId), next=listenGroupIds.slice(i+1).map(id=>state.stories.find(x=>x.id===id)).find(x=>x?.translated);
+    if(next){loadStory(next.id,{silent:true});lq('[data-listen-story]').textContent=next.title;startTTSFromTranslation();}
+    else showToast('Đã đến chương cuối của bộ truyện.','info');
   });
-  body.addEventListener('keydown',e=>{if(e.target.matches('[data-cover-drop]') && (e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.querySelector('[data-cover-file]').click();}});
   open.addEventListener('click',()=>{if(matchMedia('(max-width: 768px)').matches) document.getElementById('btn-collapse-sidebar').click();location.hash='thu-vien';});
   q('[data-back]').addEventListener('click',()=>history.back());
   search.addEventListener('input',render);
