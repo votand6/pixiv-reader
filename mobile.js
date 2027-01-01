@@ -35,6 +35,13 @@
   });
   close();
 
-  document.body.appendChild(Object.assign(document.createElement('script'), { src: 'sync.js' }));
-  document.body.appendChild(Object.assign(document.createElement('script'), { src: 'library.js' }));
+  const loadScript = src => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = false;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Không tải được ' + src));
+    document.body.appendChild(script);
+  });
+  loadScript('sync.js').then(() => loadScript('library.js')).catch(err => console.error('Lỗi nạp module:', err));
 })();
