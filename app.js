@@ -634,6 +634,11 @@ function onFolderConnected() {
   btnOpenFolder.title = 'Click để đổi sang thư mục khác';
 }
 
+async function getStoriesDirectory(create = true) {
+  if (!saveDirHandle) throw new Error('Chưa kết nối thư mục save!');
+  return saveDirHandle.getDirectoryHandle('truyen', { create });
+}
+
 async function loadStoriesFromFolder() {
   if (!saveDirHandle) return;
   const loaded = [];
@@ -641,7 +646,8 @@ async function loadStoriesFromFolder() {
   const draft = state.stories.find(s => s.id === state.currentId && s.draft);
 
   try {
-    for await (const entry of saveDirHandle.values()) {
+    const storiesDir = await getStoriesDirectory(true);
+    for await (const entry of storiesDir.values()) {
       if (entry.kind === 'file' && entry.name.endsWith('.json')) {
         const file = await entry.getFile();
         const text = await file.text();
@@ -661,7 +667,7 @@ async function loadStoriesFromFolder() {
       }
     }
   } catch (err) {
-    showToast('Lỗi đọc thư mục save: ' + err.message, 'error');
+    showToast('Lỗi đọc thư mục truyện: ' + err.message, 'error');
     return;
   }
 
@@ -682,7 +688,8 @@ async function writeJsonToFolder(filename, data) {
     const req = await saveDirHandle.requestPermission({ mode: 'readwrite' });
     if (req !== 'granted') throw new Error('Chưa cấp quyền ghi vào thư mục save');
   }
-  const fileHandle = await saveDirHandle.getFileHandle(filename, { create: true });
+  const storiesDir = await getStoriesDirectory(true);
+  const fileHandle = await storiesDir.getFileHandle(filename, { create: true });
   const writable = await fileHandle.createWritable();
   await writable.write(JSON.stringify(data, null, 2));
   await writable.close();
@@ -735,7 +742,8 @@ window.pixivResolveCoverImage = async value => {
 async function deleteFileFromFolder(filename) {
   if (!saveDirHandle) throw new Error('Chưa kết nối thư mục save!');
   try {
-    await saveDirHandle.removeEntry(filename);
+    const storiesDir = await getStoriesDirectory(true);
+    await storiesDir.removeEntry(filename);
   } catch (err) {
     if (err.name !== 'NotFoundError') throw err;
   }
