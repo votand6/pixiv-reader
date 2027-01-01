@@ -32,7 +32,7 @@
     try { return window.translateWithQuickTranslator(text) || text; } catch (err) { console.warn('Dịch nội dung thư viện thất bại:', err); return text; }
   };
   const titleVi = story => story.titleVi || displayVi(story.title);
-  const rawDescOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
+  const rawDescOf = b => b.data.desc || b.data.description || (b.items[0].description || b.items[0].introduction || '').trim() || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
   const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) ? displayVi(rawDescOf(b)) : rawDescOf(b));
   const safeCover = value => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(value || '') || /^image\/[a-zA-Z0-9_.-]+$/.test(value || '');
   const cover = b => safeCover(b.data.cover)
@@ -110,7 +110,7 @@
     window.__libraryListenGroupIds=listenGroupIds;
     const story=state.stories.find(x=>x.id===id); if(!story?.translated){showToast('Chương này chưa có bản dịch để nghe.','error');return;}
     loadStory(id,{silent:true});
-    lq('[data-listen-title]').textContent=group?.title||story.title;
+    lq('[data-listen-title]').textContent=group?.title||titleVi(story);
     lq('[data-listen-story]').textContent=titleVi(story);
     lq('[data-listen-art]').innerHTML=cover(group||{title:story.title,data:story});
     hydrateCoverImages(listenPage);
