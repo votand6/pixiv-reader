@@ -43,5 +43,5 @@
     script.onerror = () => reject(new Error('Không tải được ' + src));
     document.body.appendChild(script);
   });
-  loadScript('sync.js').then(() => loadScript('library.js')).catch(err => console.error('Lỗi nạp module:', err));
+  Promise.resolve(window.pixivAppReady).then(() => loadScript('sync.js')).then(() => loadScript('library.js')).catch(err => console.error('Lỗi nạp module:', err));
 })();
