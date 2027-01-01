@@ -303,3 +303,21 @@
   .lib-listen__head { grid-template-columns: auto minmax(0,1fr); }
   .lib-listen__head [data-listen-next] { grid-column: 1 / -1; width: 100%; }
 }
+
+
+/* Description editor and consistent library sizing */
+.lib, .lib * { box-sizing: border-box; }
+.lib-listen, .lib-listen * { box-sizing: border-box; }
+.lib__description-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.lib__description-head .lib__chapter-head { margin:0; }
+.lib__edit-desc { flex:0 0 auto; min-height:36px; font-size:.76rem; }
+.lib__desc-editor { margin-top:12px; }
+.lib__desc-editor textarea { display:block; width:100%; min-height:150px; padding:12px 14px; resize:vertical; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:inherit; font-size:.92rem; line-height:1.7; }
+.lib__desc-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.lib-listen__art img { display:block; }
+@media(max-width:768px) {
+  .lib__description-head { align-items:flex-start; }
+  .lib__edit-desc { min-height:40px; padding:8px 10px; font-size:.72rem; }
+  .lib__desc-editor textarea { min-height:130px; font-size:16px; }
+  .lib__desc-actions .btn { min-height:42px; }
+}
