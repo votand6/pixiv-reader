@@ -36,4 +36,5 @@
   close();
 
   document.body.appendChild(Object.assign(document.createElement('script'), { src: 'sync.js' }));
+  document.body.appendChild(Object.assign(document.createElement('script'), { src: 'library.js' }));
 })();

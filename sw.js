@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pixiv-reader-shell-v5';
-const APP_SHELL = ['./', './index.html', './style.css', './app.js', './mobile.css', './mobile.js', './sync.js', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'pixiv-reader-shell-v6';
+const APP_SHELL = ['./', './index.html', './style.css', './app.js', './mobile.css', './mobile.js', './sync.js', './library.js', './library.css', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
