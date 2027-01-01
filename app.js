@@ -1242,7 +1242,7 @@ function renderSidebar() {
         <div class="group">
           <div class="group__head" data-gid="${g.id}">
             <span class="group__caret">${g.collapsed ? '▸' : '▾'}</span>
-            <span class="group__name" title="Nhấp đúp để đổi tên"><span class="group__name-original">${escapeHtml(g.name)}</span>${g.nameVi ? `<small class="group__name-vi">${escapeHtml(g.nameVi)}</small>` : ''} </span>
+            <span class="group__name" title="Nhấp đúp để đổi tên">${escapeHtml(g.nameVi || g.name)}</span>
             <span class="group__count">${items.length}</span>
             <button class="group__del" data-gdel="${g.id}" title="Xoá nhóm">✕</button>
           </div>
@@ -1304,10 +1304,11 @@ function newGroup() {
 function renameGroup(gid) {
   const g = state.meta.groups.find(x => x.id === gid);
   if (!g) return;
-  const name = prompt('Đổi tên nhóm:', g.name);
+  const name = prompt('Đổi tên nhóm (tiếng Việt):', g.nameVi || g.name);
   if (!name || !name.trim()) return;
-  g.name = name.trim().slice(0, 40);
-  g.nameVi = translateGroupName(g.name);
+  const cleanName = name.trim().slice(0, 40);
+  g.nameVi = /[\u3400-\u9fff]/.test(cleanName) ? translateGroupName(cleanName) : cleanName;
+  g.name = cleanName;
   saveMeta(); renderSidebar();
 }
 
