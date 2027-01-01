@@ -22,12 +22,18 @@
 
   const books = () => {
     const all = orderedStories(), sg = state.meta.storyGroup;
-    const groups = state.meta.groups.map(g => ({ key:g.id, title:g.name, data:g, group:true, items:all.filter(s => sg[s.id] === g.id) })).filter(b => b.items.length);
+    const groups = state.meta.groups.map(g => ({ key:g.id, title:g.nameVi || displayVi(g.name), data:g, group:true, items:all.filter(s => sg[s.id] === g.id) })).filter(b => b.items.length);
     return [...groups, ...all.filter(s => !sg[s.id]).map(s => ({ key:s.id, title:s.title, data:s, items:[s] }))];
   };
-  const rawDescOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
   const hasChinese = value => /[\u3400-\u9fff]/.test(value || '');
-  const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) && typeof window.translateWithQuickTranslator === 'function' ? window.translateWithQuickTranslator(rawDescOf(b)) : rawDescOf(b));
+  const displayVi = value => {
+    const text = String(value || '');
+    if (!hasChinese(text) || typeof window.translateWithQuickTranslator !== 'function') return text;
+    try { return window.translateWithQuickTranslator(text) || text; } catch (err) { console.warn('Dịch nội dung thư viện thất bại:', err); return text; }
+  };
+  const titleVi = story => story.titleVi || displayVi(story.title);
+  const rawDescOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
+  const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) && displayVi(rawDescOf(b)));
   const safeCover = value => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(value || '') || /^image\/[a-zA-Z0-9_.-]+$/.test(value || '');
   const cover = b => safeCover(b.data.cover)
     ? `<img ${b.data.cover.startsWith('data:') ? `src="${b.data.cover}"` : `data-local-cover="${escapeHtml(b.data.cover)}"`} alt="">`
@@ -44,7 +50,7 @@
   }
   const card = (b, cls='') => `<article class="lib__card ${cls}" data-key="${escapeHtml(b.key)}">
     <button type="button" class="lib__open"><div class="lib__cover">${cover(b)}</div><div class="lib__card-copy">
-      <strong>${escapeHtml(b.title)}</strong><small>${b.group ? b.items.length+' chương' : 'Truyện lẻ'}</small><p>${escapeHtml(descOf(b))}</p>
+      <strong>${escapeHtml(b.group ? b.title : titleVi(b.items[0]))}</strong><small>${b.group ? b.items.length+' chương' : 'Truyện lẻ'}</small><p>${escapeHtml(descOf(b))}</p>
     </div></button></article>`;
   const route = () => location.hash.match(/^#thu-vien(?:\/(.+))?$/);
   function render() {
@@ -56,10 +62,10 @@
       const chapters = typeof sortChapterStories === 'function' ? sortChapterStories(book.items) : book.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
       body.innerHTML = `<section class="lib__detail">
         <button type="button" class="lib__detail-cover" data-read-first aria-label="Đọc truyện">${cover(book)}<span class="lib__play-cover">▶ NGHE TRUYỆN</span></button>
-        <div class="lib__detail-info"><h3>${escapeHtml(book.title)}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
+        <div class="lib__detail-info"><h3>${escapeHtml(book.group ? book.title : titleVi(book.items[0]))}</h3><button type="button" class="btn btn-primary lib__listen-start" data-listen-first>🎧 Nghe truyện</button></div>
       </section>
       <section class="lib__description"><div class="lib__description-head"><span class="lib__chapter-head">GIỚI THIỆU</span><button type="button" class="btn btn-ghost lib__edit-desc" data-edit-desc>✏️ Sửa mô tả</button></div><p data-desc-text>${escapeHtml(descOf(book))}</p><div class="lib__desc-editor hidden"><textarea data-desc-input maxlength="5000" aria-label="Mô tả truyện">${escapeHtml(book.data.descVi || descOf(book))}</textarea><div class="lib__desc-actions"><button type="button" class="btn btn-ghost" data-desc-cancel>Hủy</button><button type="button" class="btn btn-primary" data-desc-save>Lưu mô tả</button></div></div></section>
-      ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(s.title)}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
+      ${chapters.length > 1 ? '<div class="lib__chapter-head lib__chapter-title">DANH SÁCH CHƯƠNG · '+chapters.length+'</div><div class="lib__chapters">'+chapters.map(s=>`<button type="button" data-story="${escapeHtml(s.id)}"><span>${escapeHtml(titleVi(s))}</span><i>Đọc chương →</i></button>`).join('')+'</div>' : ''}`;
       hydrateCoverImages(body);
       return;
     }
@@ -96,7 +102,7 @@
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
-  window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=story.title; };
+  window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=titleVi(story); };
   function startListen(id) {
     const group=books().find(b=>b.items.some(x=>x.id===id));
     listenGroupIds=group?.items.map(x=>x.id)||[id];
@@ -104,7 +110,7 @@
     const story=state.stories.find(x=>x.id===id); if(!story?.translated){showToast('Chương này chưa có bản dịch để nghe.','error');return;}
     loadStory(id,{silent:true});
     lq('[data-listen-title]').textContent=group?.title||story.title;
-    lq('[data-listen-story]').textContent=story.title;
+    lq('[data-listen-story]').textContent=titleVi(story);
     lq('[data-listen-art]').innerHTML=cover(group||{title:story.title,data:story});
     hydrateCoverImages(listenPage);
     page.classList.add('hidden'); listenPage.classList.remove('hidden');
@@ -118,7 +124,7 @@
   lq('[data-listen-back]').addEventListener('click',closeListen);
   lq('[data-listen-next]').addEventListener('click',()=>{
     const i=listenGroupIds.indexOf(state.currentId), next=listenGroupIds.slice(i+1).map(id=>state.stories.find(x=>x.id===id)).find(x=>x?.translated);
-    if(next){loadStory(next.id,{silent:true});lq('[data-listen-story]').textContent=next.title;const group=books().find(b=>b.items.some(x=>x.id===next.id));lq('[data-listen-art]').innerHTML=cover(group||{title:next.title,data:next});hydrateCoverImages(listenPage);startTTSFromTranslation();}
+    if(next){loadStory(next.id,{silent:true});lq('[data-listen-story]').textContent=titleVi(next);const group=books().find(b=>b.items.some(x=>x.id===next.id));lq('[data-listen-art]').innerHTML=cover(group||{title:next.title,data:next});hydrateCoverImages(listenPage);startTTSFromTranslation();}
     else showToast('Đã đến chương cuối của bộ truyện.','info');
   });
   open.addEventListener('click',()=>{if(matchMedia('(max-width: 768px)').matches) document.getElementById('btn-collapse-sidebar').click();location.hash='thu-vien';});
