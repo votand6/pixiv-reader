@@ -34,6 +34,12 @@ const qtEngine = {
 };
 
 let saveDirHandle = null;
+// Expose an explicit bridge for scripts loaded later (mobile sync).
+Object.defineProperty(window, 'saveDirHandle', {
+  configurable: true,
+  get: () => saveDirHandle,
+  set: value => { saveDirHandle = value; }
+});
 
 // ── DOM REFS ─────────────────────────────────────────
 const $ = id => document.getElementById(id);
