@@ -321,3 +321,38 @@
   .lib__desc-editor textarea { min-height:130px; font-size:16px; }
   .lib__desc-actions .btn { min-height:42px; }
 }
+
+
+/* Keep hidden views hidden even when their layout rules define display:flex. */
+.lib.hidden,
+.lib-listen.hidden {
+  display: none !important;
+}
+.lib-listen:not(.hidden) {
+  display: flex;
+}
+.lib-listen__hero,
+.lib-listen__art,
+.lib-listen__meta {
+  min-width: 0;
+}
+.lib-listen__art {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  flex: 0 0 auto;
+}
+.lib-listen__art > img,
+.lib-listen__art > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.lib-listen__art > img {
+  object-fit: cover;
+}
+@media (max-width: 768px) {
+  .lib-listen__hero { align-items: center; }
+  .lib-listen__art { width: min(145px, 38vw); }
+  .lib-listen__meta { width: 100%; overflow-wrap: anywhere; }
+}
