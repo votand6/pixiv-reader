@@ -83,7 +83,7 @@
     let token=localStorage.getItem(TOKEN_KEY);
     if(!token){token=(prompt('Dán token GitHub (chỉ quyền đọc repo truyện):')||'').trim();if(!token)return;}
     const remote=await walk('',token);
-    const storyFiles=remote.filter(file=>file.path.startsWith('truyen/') && /\\.json$/i.test(file.path));
+    const storyFiles=remote.filter(file=>file.path.startsWith('truyen/') && /\.json$/i.test(file.path));
     const imageFiles=remote.filter(file=>file.path.startsWith('image/'));
     if(!storyFiles.length) throw new Error('Đã kết nối GitHub nhưng không tìm thấy file JSON trong thư mục truyen/. Kiểm tra nhánh main và cấu trúc thư mục.');
     localStorage.setItem(TOKEN_KEY,token);let changed=0;
