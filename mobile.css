@@ -13,13 +13,25 @@
   #btn-open-folder, #btn-new-story, #btn-import-story, .btn-group-add,
   .story-item__tools, .story-item__grip, .group__del,
   .panel-source, .divider-col, .panel-translated .panel__head,
-  .topbar__actions, .story-author-edit, #btn-fix-name,
+  .story-author-edit, #btn-fix-name,
   .panel-translated .panel__foot > :not(#btn-resume),
   .panel-translated .panel__foot:has(#btn-resume.hidden),
   .trans-placeholder > * { display: none !important; }
   .workspace[data-show] .panel-translated { display: flex; }
   .trans-placeholder::after { content: "Bấm 🌸 để chọn truyện"; }
 
+  .topbar__actions {
+    display: flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .topbar__actions #btn-qt-dict {
+    min-height: 38px;
+    padding: 6px 7px;
+    font-size: .7rem;
+  }
   .topbar { min-height: 56px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; }
   .sidebar-fab:not(.hidden) ~ .main .topbar { padding-left: 62px; }
   .story-title-edit { flex: 1; min-width: 0; max-width: none; pointer-events: none; }
