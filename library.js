@@ -16,14 +16,14 @@
     const groups = state.meta.groups.map(g => ({ key:g.id, title:g.name, data:g, group:true, items:all.filter(s => sg[s.id] === g.id) })).filter(b => b.items.length);
     return [...groups, ...all.filter(s => !sg[s.id]).map(s => ({ key:s.id, title:s.title, data:s, items:[s] }))];
   };
-  const descOf = b => b.data.desc || (b.items[0].translated || '').replace(/\\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
-  const safeCover = c => /^data:image\\/(?:png|jpeg|webp|gif);base64,[\\w+/=]+$/.test(c || '') ? c : '';
+  const descOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
+  const safeCover = c => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(c || '') ? c : '';
   const cover = b => safeCover(b.data.cover) ? `<img src="${b.data.cover}" alt="">` : `<span style="--h:${[...b.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360}">${escapeHtml(b.title)}</span>`;
   const card = (b, cls='') => `<article class="lib__card ${cls}" data-key="${escapeHtml(b.key)}">
     <button type="button" class="lib__open"><div class="lib__cover">${cover(b)}</div><div class="lib__card-copy">
       <strong>${escapeHtml(b.title)}</strong><small>${b.group ? b.items.length+' chương' : 'Truyện lẻ'}</small><p>${escapeHtml(descOf(b))}</p>
     </div></button></article>`;
-  const route = () => location.hash.match(/^#thu-vien(?:\\/(.+))?$/);
+  const route = () => location.hash.match(/^#thu-vien(?:\/(.+))?$/);
   function render() {
     const m=route(); page.classList.toggle('hidden',!m); if(!m) return;
     const list=books(), book=m[1] && list.find(b=>b.key===decodeURIComponent(m[1]));
