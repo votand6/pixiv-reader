@@ -689,3 +689,23 @@ input, textarea, select { font-family: inherit; color: var(--text); background: 
   .tts-bar__inner { gap: 8px; }
   .tts-controls { gap: 12px; }
 }
+
+
+/* ── NEW STORY MODAL · editorial refresh ─────────── */
+.new-box{width:min(560px,94vw);max-width:560px;padding:30px;text-align:left;border-radius:20px;background:var(--surface);border-color:color-mix(in srgb,var(--accent) 24%,var(--border))}
+.new-box__eyebrow{font-size:.65rem;letter-spacing:.17em;font-weight:700;color:var(--accent);margin-bottom:9px}
+.new-box h3{font:700 1.65rem var(--font-serif);margin:0 0 5px}
+.new-box .new-box__intro{font-size:.82rem;color:var(--text3);line-height:1.55;margin:0 0 22px}
+.new-box .new-field{margin:0 0 8px;color:var(--text);font-weight:600}
+.new-box .new-field>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.new-box .new-field small{font-size:.66rem;color:var(--text3);font-weight:400}
+.new-box input,.new-box select,.new-box textarea{box-sizing:border-box;margin-top:8px;padding:12px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--border);color:var(--text);transition:border-color .18s,box-shadow .18s}
+.new-box input:focus,.new-box select:focus,.new-box textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.new-box textarea{min-height:112px;resize:vertical}
+.new-box .new-translation-preview{margin:0 0 18px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,var(--bg));border-color:color-mix(in srgb,var(--accent) 20%,var(--border))}
+.new-box .new-translation-preview span{font-size:.62rem;letter-spacing:.1em;font-weight:700;color:var(--accent)}
+.new-box .new-translation-preview strong,.new-box .new-translation-preview p{font-size:.88rem;line-height:1.65}
+.new-box .new-translation-preview--desc{max-height:145px;overflow:auto}
+.new-box .modal-btns{justify-content:flex-end;margin-top:18px}
+.new-box .modal-btns .btn{padding:10px 17px;border-radius:9px}
+@media(max-width:768px){.new-box{padding:23px 18px;border-radius:16px}.new-box h3{font-size:1.4rem}.new-box .modal-btns{position:sticky;bottom:-23px;padding:12px 0 3px;background:var(--surface)}}
