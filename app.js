@@ -724,7 +724,7 @@ window.pixivSaveCoverImage = async (ownerType, ownerId, blob) => {
 };
 
 window.pixivResolveCoverImage = async value => {
-  if (!value || !saveDirHandle || !/^image\\/[a-zA-Z0-9_.-]+$/.test(value)) return '';
+  if (!value || !saveDirHandle || !/^image\/[a-zA-Z0-9_.-]+$/.test(value)) return '';
   try {
     const imageDir = await saveDirHandle.getDirectoryHandle('image');
     const fileHandle = await imageDir.getFileHandle(value.slice(6));
