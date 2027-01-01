@@ -1182,9 +1182,15 @@ function orderedStories() {
   return state.meta.order.map(id => map.get(id)).filter(Boolean);
 }
 
+// Sắp xếp chương theo số trong tiêu đề (Chương 2 đứng trước Chương 10).
+const chapterTitleCollator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+function sortChapterStories(items) {
+  return items.slice().sort((a, b) => chapterTitleCollator.compare(String(a.title || ''), String(b.title || '')));
+}
+
 function flatQueue() {
   const all = orderedStories(), sg = state.meta.storyGroup;
-  return [...state.meta.groups.flatMap(g => all.filter(s => sg[s.id] === g.id)), ...all.filter(s => !sg[s.id])];
+  return [...state.meta.groups.flatMap(g => sortChapterStories(all.filter(s => sg[s.id] === g.id))), ...all.filter(s => !sg[s.id])];
 }
 
 function storyItemHtml(s, draggable) {
@@ -1227,7 +1233,7 @@ function renderSidebar() {
     html = hits.length ? hits.map(s => storyItemHtml(s, false)).join('') : '<div class="story-list__empty">Không tìm thấy</div>';
   } else {
     for (const g of m.groups) {
-      const items = all.filter(s => sg[s.id] === g.id);
+      const items = sortChapterStories(all.filter(s => sg[s.id] === g.id));
       html += `
         <div class="group">
           <div class="group__head" data-gid="${g.id}">
