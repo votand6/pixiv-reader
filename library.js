@@ -98,14 +98,15 @@
     if(e.target.closest('[data-desc-cancel]')){render();return;}
     if(e.target.closest('[data-desc-save]')){const m=route(),book=m?.[1]&&books().find(x=>x.key===decodeURIComponent(m[1]));if(!book)return;const section=e.target.closest('.lib__description');const value=section.querySelector('[data-desc-input]').value.trim();try{book.data.descVi=value;if(book.group)saveMeta();else await writeJsonToFolder(book.data.id+'.json',book.data);render();showToast('Đã lưu mô tả truyện.','success');}catch(err){showToast('Không lưu được mô tả: '+err.message,'error');}return;}
     const chapter=e.target.closest('[data-story]'); if(chapter) return startListen(chapter.dataset.story);
-    if(e.target.closest('[data-listen-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
+    if(e.target.closest('[data-listen-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items.length) { const first = typeof sortChapterStories === 'function' ? sortChapterStories(b.items)[0] : b.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}))[0]; return startListen(first.id); } }
     if(e.target.closest('[data-read-first]')) { const m=route(), b=m?.[1] && books().find(x=>x.key===decodeURIComponent(m[1])); if(b?.items[0]) return startListen(b.items[0].id); }
     const node=e.target.closest('.lib__card'); if(node){const b=books().find(x=>x.key===node.dataset.key);if(b) location.hash='thu-vien/'+encodeURIComponent(b.key);}
   });
   window.__libraryListenStoryChanged = story => { lq('[data-listen-story]').textContent=titleVi(story); };
   function startListen(id) {
     const group=books().find(b=>b.items.some(x=>x.id===id));
-    listenGroupIds=group?.items.map(x=>x.id)||[id];
+    const orderedItems = group ? (typeof sortChapterStories === 'function' ? sortChapterStories(group.items) : group.items.slice().sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}))) : [state.stories.find(x=>x.id===id)].filter(Boolean);
+    listenGroupIds=orderedItems.map(x=>x.id);
     window.__libraryListenGroupIds=listenGroupIds;
     const story=state.stories.find(x=>x.id===id); if(!story?.translated){showToast('Chương này chưa có bản dịch để nghe.','error');return;}
     loadStory(id,{silent:true});
@@ -128,7 +129,7 @@
     else showToast('Đã đến chương cuối của bộ truyện.','info');
   });
   open.addEventListener('click',()=>{if(matchMedia('(max-width: 768px)').matches) document.getElementById('btn-collapse-sidebar').click();location.hash='thu-vien';});
-  q('[data-back]').addEventListener('click',()=>history.back());
+  q('[data-back]').addEventListener('click',()=>{ location.hash=''; page.classList.add('hidden'); });
   search.addEventListener('input',render);
   addEventListener('hashchange',render); addEventListener('popstate',render);
   new MutationObserver(render).observe(document.getElementById('story-list'),{childList:true});
