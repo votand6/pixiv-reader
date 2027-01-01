@@ -427,6 +427,19 @@ function translateWithQuickTranslator(rawText) {
   return rawText.split(/\r?\n/).map(line => line.trim() ? translateSingleLineQT(line, mode, dropParticles, index) : '').join('\n');
 }
 
+function displayTextVi(value) {
+  const text = String(value || '');
+  if (!/[\u3400-\u9fff]/.test(text)) return text;
+  try { return translateWithQuickTranslator(text) || text; }
+  catch (err) { console.warn('Tự dịch nội dung thất bại:', err); return text; }
+}
+
+function storyTitleVi(story) {
+  if (!story) return '';
+  if (!story.titleVi && story.title) story.titleVi = displayTextVi(story.title);
+  return story.titleVi || story.title || '';
+}
+
 function translateSingleLineQT(line, mode, dropParticles, index) {
   const tokens = [];
   let i = 0;
@@ -1257,7 +1270,7 @@ function renderSidebar() {
   const q = state.query.trim().toLowerCase();
   let html = '';
   if (q) {
-    const hits = flatQueue().filter(s => s.title.toLowerCase().includes(q));
+    const hits = flatQueue().filter(s => (s.title + ' ' + storyTitleVi(s)).toLowerCase().includes(q));
     html = hits.length ? hits.map(s => storyItemHtml(s, false)).join('') : '<div class="story-list__empty">Không tìm thấy</div>';
   } else {
     for (const g of m.groups) {
@@ -1266,7 +1279,7 @@ function renderSidebar() {
         <div class="group">
           <div class="group__head" data-gid="${g.id}">
             <span class="group__caret">${g.collapsed ? '▸' : '▾'}</span>
-            <span class="group__name" title="Nhấp đúp để đổi tên">${escapeHtml(g.nameVi || g.name)}</span>
+            <span class="group__name" title="Nhấp đúp để đổi tên">${escapeHtml(g.nameVi || displayTextVi(g.name))}</span>
             <span class="group__count">${items.length}</span>
             <button class="group__del" data-gdel="${g.id}" title="Xoá nhóm">✕</button>
           </div>
