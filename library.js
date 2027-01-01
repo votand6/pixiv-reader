@@ -33,7 +33,7 @@
   };
   const titleVi = story => story.titleVi || displayVi(story.title);
   const rawDescOf = b => b.data.desc || (b.items[0].translated || '').replace(/\s+/g,' ').slice(0,180) || 'Chưa có mô tả cho truyện này.';
-  const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) && displayVi(rawDescOf(b)));
+  const descOf = b => b.data.descVi || (hasChinese(rawDescOf(b)) ? displayVi(rawDescOf(b)) : rawDescOf(b));
   const safeCover = value => /^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/=]+$/.test(value || '') || /^image\/[a-zA-Z0-9_.-]+$/.test(value || '');
   const cover = b => safeCover(b.data.cover)
     ? `<img ${b.data.cover.startsWith('data:') ? `src="${b.data.cover}"` : `data-local-cover="${escapeHtml(b.data.cover)}"`} alt="">`
@@ -69,7 +69,7 @@
       hydrateCoverImages(body);
       return;
     }
-    const term=search.value.trim().toLowerCase(), hits=list.filter(b=>b.title.toLowerCase().includes(term));
+    const term=search.value.trim().toLowerCase(), hits=list.filter(b=>(b.title+' '+(b.group?'':titleVi(b.items[0]))).toLowerCase().includes(term));
     body.innerHTML=hits.length ? `<div class="lib__intro"><span>LIBRARY / COLLECTION</span><p>${hits.length} mục trong thư viện</p></div><div class="lib__grid">${hits.map(b=>card(b)).join('')}</div>` : '<p class="lib__empty">Chưa có truyện hoặc không tìm thấy kết quả.</p>';
     hydrateCoverImages(body);
   }
