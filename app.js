@@ -688,6 +688,50 @@ async function writeJsonToFolder(filename, data) {
   await writable.close();
 }
 
+// ── COVER IMAGE STORAGE ───────────────────────────────
+async function ensureFolderWritePermission() {
+  if (!saveDirHandle) throw new Error('Hãy kết nối thư mục save trước.');
+  let permission = await saveDirHandle.queryPermission({ mode: 'readwrite' });
+  if (permission !== 'granted') permission = await saveDirHandle.requestPermission({ mode: 'readwrite' });
+  if (permission !== 'granted') throw new Error('Chưa được cấp quyền ghi thư mục.');
+}
+
+window.pixivSaveCoverImage = async (ownerType, ownerId, blob) => {
+  if (!(blob instanceof Blob) || !blob.type.startsWith('image/')) throw new Error('Clipboard không chứa ảnh hợp lệ.');
+  await ensureFolderWritePermission();
+  const imageDir = await saveDirHandle.getDirectoryHandle('image', { create: true });
+  const ext = ({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'})[blob.type] || 'png';
+  const safeId = String(ownerId).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100) || 'cover';
+  const filename = safeId + '.' + ext;
+  const fileHandle = await imageDir.getFileHandle(filename, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(blob);
+  await writable.close();
+  const relativePath = 'image/' + filename;
+
+  if (ownerType === 'group') {
+    const group = state.meta.groups.find(item => item.id === ownerId);
+    if (!group) throw new Error('Không tìm thấy bộ sưu tập.');
+    group.cover = relativePath;
+    saveMeta();
+  } else {
+    const story = state.stories.find(item => item.id === ownerId);
+    if (!story) throw new Error('Không tìm thấy truyện.');
+    story.cover = relativePath;
+    await writeJsonToFolder(`${story.id}.json`, story);
+  }
+  return relativePath;
+};
+
+window.pixivResolveCoverImage = async value => {
+  if (!value || !saveDirHandle || !/^image\\/[a-zA-Z0-9_.-]+$/.test(value)) return '';
+  try {
+    const imageDir = await saveDirHandle.getDirectoryHandle('image');
+    const fileHandle = await imageDir.getFileHandle(value.slice(6));
+    return URL.createObjectURL(await fileHandle.getFile());
+  } catch { return ''; }
+};
+
 async function deleteFileFromFolder(filename) {
   if (!saveDirHandle) throw new Error('Chưa kết nối thư mục save!');
   try {
